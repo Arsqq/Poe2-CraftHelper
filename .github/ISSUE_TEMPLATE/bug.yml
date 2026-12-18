@@ -1,0 +1,22 @@
+name: Ошибка или неверный расчёт
+description: Сообщите, на каком предмете и шаге возникла проблема.
+title: "[Ошибка] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Что произошло?
+      description: Укажите шаги, ожидаемый результат и что вы увидели.
+    validations:
+      required: true
+  - type: textarea
+    id: item
+    attributes:
+      label: Текст предмета и желаемые моды
+      description: Удалите любые личные данные. Не отправляйте токены и cookies.
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: Версия оверлея, Windows, язык клиента и лига
+      placeholder: 0.1.0-alpha.1, Windows 11, RU, Standard
