@@ -10,7 +10,7 @@ foreach($key in $classes.Split(' ')) {
     }
 }
 Invoke-WebRequest 'https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/stats.ndjson' -OutFile "$dir/p2stats.ndjson" -UseBasicParsing
-$agent='Poe2CraftHelper/0.2.1-alpha.3 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)'
+$agent='Poe2CraftHelper/0.2.2-alpha.4 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)'
 $api='https://poe.ninja/poe2/api/economy'
 Invoke-WebRequest "$api/leagues" -OutFile "$dir/ninjaleagues.json" -UserAgent $agent -UseBasicParsing
 $league=[Uri]::EscapeDataString((Get-Content "$dir/ninjaleagues.json" -Encoding UTF8 -Raw | ConvertFrom-Json)[0].id)

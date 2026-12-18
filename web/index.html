@@ -24,7 +24,7 @@
 <div class="lines" id="mods"></div>
 </article>
 <div class="row"><h2>Желаемые свойства</h2><button class="link" id="clear">Очистить</button></div>
-<div class="finder"><span>⌕</span><input id="find" placeholder="Здоровье, огонь, speed…" autocomplete="off" aria-label="Поиск модов"><button id="browse" title="Все свойства">＋</button>
+<div class="finder"><span>⌕</span><input id="find" placeholder="Здоровье, огонь, speed…" autocomplete="off" aria-label="Поиск модов"><button id="browse" title="Все свойства">Все моды</button>
 <div id="menu" hidden></div></div>
 <div id="goals"></div>
 <div class="row replacement"><label for="cost">Цена замены базы <small>за такую же вещь при неудаче</small></label><div class="cash"><input id="cost" type="number" min="0" step="any" placeholder="0"><b id="costUnit"></b></div></div>
@@ -51,6 +51,11 @@
 <p>Расчёты приблизительные. Используются веса PoE2DB и равномерные целые значения. Особые базы, катализаторы, метакрафт, знамения, замена модов и сложные составные свойства могут потребовать отдельного расчёта. Нажмите PoE2Craft для проверки в симуляторе.</p>
 <p>Trade откроет поиск в браузере. Оверлей не читает страницу. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю. Выберите div, chaos или ex над расчётом либо в Мастерской. Введите или вставьте цену лота в валюте продавца.</p>
 <small>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</small></dialog>
+<dialog id="catalog">
+<form method="dialog" class="row"><h2 id="catalogTitle"></h2><button aria-label="Close">×</button></form>
+<div class="row"><input id="modQuery" type="search" autocomplete="off" aria-label="Search"><select id="modSource" aria-label="Source"></select><select id="modSide" aria-label="Type"><option value=""></option><option value="1"></option><option value="2"></option></select></div>
+<small id="catalogCount"></small><div id="modRows"></div>
+</dialog>
 <dialog id="bench">
 <form method="dialog" class="row"><h2 id="benchTitle">Workbench</h2><span id="benchBase"></span><div id="benchCurrency" class="currencySwitch" role="group"></div><button aria-label="Close">×</button></form>
 <div class="benchGrid">

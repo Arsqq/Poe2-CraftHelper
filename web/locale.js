@@ -6,7 +6,7 @@ const artFor=path=>'art/'+path+'.webp'
 const artName=(name,cls='orb')=>GAME.items[name]?'<img class="'+cls+'" alt="" src="'+artFor(GAME.items[name].img)+'">':''
 const translations={
 'Копировать':'Copy item','Один Ctrl+C заменит содержимое буфера. Оверлей один раз прочитает новое описание.':'One Ctrl+C replaces the clipboard. CraftHelper reads the new description once.','Лига':'League','Обновить курсы poe.ninja':'Refresh poe.ninja prices','Как пользоваться':'How to use','Свернуть':'Minimize','Закрыть':'Close',
-'Предмет':'Item','Вставить текст':'Paste item','ПРИМЕР':'EXAMPLE','Желаемые свойства':'Target Modifiers','Очистить':'Clear','Здоровье, огонь, speed…':'Maximum Life, Cold Resistance…','Поиск модов':'Search modifiers','Все свойства':'All modifiers','Цена замены базы':'Replacement cost','за такую же вещь при неудаче':'per equivalent base after a miss',
+'Предмет':'Item','Вставить текст':'Paste item','ПРИМЕР':'EXAMPLE','Желаемые свойства':'Target Modifiers','Очистить':'Clear','Здоровье, огонь, speed…':'Maximum Life, Cold Resistance…','Поиск модов':'Search modifiers','Все моды':'All mods','Все свойства':'All modifiers','Цена замены базы':'Replacement cost','за такую же вещь при неудаче':'per equivalent base after a miss',
 'План крафта':'Crafting Plan','Дешевле':'Lowest cost','Выше шанс':'Best odds','Крафт или покупка?':'Craft or buy?','Сравнить на Trade ↗':'Compare on Trade ↗','Цена готовой вещи':'Listing price','Валюта':'Currency',
 'Импорт предмета':'Import item','Наведите курсор на вещь в игре и нажмите':'Hover an item in the game and press','. Вставьте текст на русском или английском.':'. Paste the English or Russian item description below.','Редкость: …':'Rarity: …','Загрузить пример':'Load example','Разобрать предмет':'Import item'
 }

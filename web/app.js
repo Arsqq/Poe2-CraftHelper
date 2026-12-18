@@ -62,7 +62,9 @@ function loadItem(raw,isDemo=false){
   if(isDemo)goals=[{g:parsed.pool.find(m=>m.family==='IncreasedLife'),min:80},{g:parsed.pool.find(m=>m.family==='ColdResistance'),min:30}]
   else if(example||item?.key!==parsed.key)goals=[]
   example=isDemo
+  $('catalog').close();$('bench').close()
   item=parsed
+  for(const m of item.explicit)m.keep=!isDemo&&item.rarity===1
   replacementEx=example?1:null
   $('cost').value=inputAmount(replacementEx)
   showItem()
@@ -74,45 +76,131 @@ function showItem(){
   $('title').textContent=L(item.base,item.title)
   $('base').textContent=L('Item Level: '+item.level,item.base)
   const slots=[1,2].map(side=>(side===1?L('Prefixes ','Префиксы '):L('Suffixes ','Суффиксы '))+item.explicit.filter(m=>m.g.side===side).length+'/3')
-  $('mods').innerHTML=item.explicit.map(m=>tag(m.g)+' '+html(m.g.target?m.g[language].replace('#',m.value):m.text)).join('<br>')+
+  $('mods').innerHTML=item.explicit.map((m,i)=>'<label class="preserve">'+tag(m.g)+'<span>'+html(m.g.target?Craft.fill(m.g[language],m.values):m.text)+'</span><span><input type="checkbox" data-keep="'+i+'" '+(m.keep?'checked':'')+'> '+L('Keep','Сохранить')+'</span></label>').join('')+
     (!item.explicit.length?L('No explicit modifiers','Нет явных свойств'):'')+
     item.implicit.map(m=>'<small>'+html(m.replace(/\s*\([^)]*\)$/,''))+L(' · implicit / socketed',' · база / вставка')+'</small>').join('')+
     '<small class="slots">'+slots.join('　')+L('  ·  Rare limit','  ·  лимит редкой')+'</small>'
+  $('mods').onchange=e=>{item.explicit[e.target.dataset.keep].keep=e.target.checked;recalc()}
   $('find').value='';$('menu').hidden=true
   drawGoals()
 }
 const aliases={IncreasedLife:'жизнь хп hp здоровье жизни',FireResistance:'рез огонь фаер резист',ColdResistance:'рез холод лед резист',LightningResistance:'рез молния резист',ChaosResistance:'рез хаос резист',MovementVelocity:'бег мувспид ms скорость',IncreasedMana:'мана',Strength:'сила',Dexterity:'ловкость',Intelligence:'интеллект'}
-function menu(){
-  const q=Craft.lower($('find').value),val=Number(q.match(/\d+/)?.[0])
-  const words=q.replace(/[+%≥>\d]/g,'').trim().split(/\s+/)
-  const list=item.pool.filter(g=>g.target&&Craft.maxAt(g,item.level)>0&&!goals.some(x=>x.g.family===g.family)&&
-    words.every(w=>Craft.lower([g.ru,g.en,aliases[g.family]].join(' ')).includes(w)))
-  list.sort((a,b)=>Number(!aliases[a.family])-Number(!aliases[b.family]))
-  $('menu').hidden=false
-  $('menu').innerHTML=list.map(g=>'<button>'+tag(g)+' '+html(g[language].replace('#',val||'#'))+'<small>'+L('max ','до ')+Craft.maxAt(g,item.level)+'</small></button>').join('')||L('<small>No modifiers for this base and level</small>','<small>Нет совпадений для этой базы и уровня</small>')
-  ;[...$('menu').querySelectorAll('button')].forEach((el,i)=>el.onclick=()=>{
-    if(goals.length>=6)return notify(L('Up to six modifiers.','Максимум шесть целей.'))
-    const g=list[i]
-    goals.push({g,min:val||1})
-    $('find').value='';$('menu').hidden=true;drawGoals()
-    const field=$('goals').querySelector('.goal:last-child input')
-    field.focus();field.select()
-  })
+const extraTerms={IncreaseSocketedGemLevel:'skills skill level умения умениям умений камни скилл скиллы',PhysicalDamage:'flat phys физа физ плоский',LocalPhysicalDamagePercent:'phys физа физ',IncreasedAttackSpeed:'as speed скорость атаки',LifeLeech:'leech лич похищение',ManaLeech:'leech лич похищение'}
+const sourceNames={desecrated:'Abyss',bloodmark:'Bloodmarks',breach_otherworldly:'Breach · Otherworldly',breach_minion:'Breach · Minion',breach_caster:'Breach · Caster'}
+const sourceTitle=(k,v)=>sourceNames[k]||v.title
+function terms(q){
+  return Craft.lower(q).replace(/[+%≥>#|]/g,' ').split(/\s+/).filter(Boolean)
 }
-function goalLabel(g){return html(g[language])}
+function matchesWords(words,...parts){
+  const text=Craft.lower(parts.join(' '))
+  return words.every(w=>text.includes(w))
+}
+function selected(g){return goals.some(x=>Craft.conflicts(x.g,g))}
+function choose(g,values=[],index=-1){
+  if(index<0&&goals.length>=6)return notify(L('Up to six modifiers.','Максимум шесть целей.'))
+  const minima=Craft.limits(g,item.level,false).map((v,i)=>values[i]||v)
+  const goal={g,min:minima[0],more:minima.slice(1)}
+  if(index<0)goals.push(goal)
+  else goals[index]=goal
+  $('catalog').close()
+  $('find').value='';$('menu').hidden=true;drawGoals()
+  const field=$('g'+goals.indexOf(goal))
+  if(field&&field.type!=='hidden'){field.focus();field.select()}
+}
+function menu(){
+  const q=$('find').value
+  const values=(q.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>Number(x.replace(',','.')))
+  const words=terms(q.replace(/\d+(?:[.,]\d+)?/g,' '))
+  const list=item.pool.filter(g=>g.target&&Craft.maxAt(g,item.level)>0&&!selected(g)&&
+    matchesWords(words,g.en,g.ru,aliases[g.family],extraTerms[g.family],Craft.typeName(g.side),...[...g.ess,...g.perfect||[]].flatMap(t=>[t[0],t[4]])))
+  list.sort((a,b)=>a.side-b.side||Number(!a.tiers.length)-Number(!b.tiers.length)||Number(!aliases[a.family])-Number(!aliases[b.family]))
+  $('menu').hidden=false
+  $('menu').innerHTML=list.map((g,i)=>{
+    const source=g.perfect?.[0]||(!g.tiers.length&&g.ess[0])
+    const full=Craft.limits(g,item.level)
+    const min=Craft.limits(g,item.level,false)
+    const isFixed=full.every((x,j)=>x===min[j])
+    const title=Craft.fill(g[language],isFixed?full:values)
+    const group=i&&list[i-1].side===g.side?'':'<div class="group">'+(g.side===1?L('Prefixes','Префиксы'):L('Suffixes','Суффиксы'))+' · '+list.filter(x=>x.side===g.side).length+'</div>'
+    return group+'<button>'+tag(g)+'<span>'+html(title)+(source?'<small>'+artName(source[0])+' '+html(nameOf(source[0]))+'</small>':'')+'</span><small>'+(isFixed?'':L('max ','до ')+full.join(' / '))+'</small></button>'
+  }).join('')||L('<small>No matching targets. Open All mods for other sources.</small>','<small>Нет совпадений. Откройте «Все моды», чтобы проверить другие источники.</small>')
+  $('menu').scrollTop=0
+  ;[...$('menu').querySelectorAll('button')].forEach((el,i)=>el.onclick=()=>choose(list[i],values))
+}
+function openCatalog(){
+  $('menu').hidden=true
+  $('catalogTitle').textContent=L(item.base,item.title)+' · iLvl '+item.level
+  $('modQuery').placeholder=L('Search all tiers, affixes and sources…','Поиск по тирам, свойствам и источникам…')
+  $('modQuery').value=$('find').value
+  $('modSource').innerHTML='<option value="">'+L('All sources','Все источники')+'</option>'+Object.entries(DB.pools[item.key].sources).map(([k,v])=>'<option value="'+k+'">'+html(sourceTitle(k,v))+' · '+v.rows.length+'</option>').join('')
+  $('modSide').value=''
+  $('modSide').options[0].text=L('All types','Все типы')
+  $('modSide').options[1].text=L('Prefixes','Префиксы')
+  $('modSide').options[2].text=L('Suffixes','Суффиксы')
+  $('catalog').showModal()
+  catalogRows()
+  $('modQuery').focus()
+}
+function catalogRows(){
+  const words=terms($('modQuery').value),side=Number($('modSide').value),source=$('modSource').value
+  let count=0,locked=0
+  const sections=[]
+  const sources=DB.pools[item.key].sources
+  for(const [k,v] of Object.entries(sources)){
+    if(source&&source!==k)continue
+    const title=sourceTitle(k,v)
+    const rows=v.rows.filter(([s,l,en,ru,w,name,i])=>(!side||s===side)&&matchesWords(words,title,en,ru,name,l,extraTerms[item.pool[i]?.family]))
+    if(!rows.length)continue
+    count+=rows.length
+    const content=rows.sort((a,b)=>a[0]-b[0]).map(([s,l,en,ru,w,name,i])=>{
+      const g=item.pool[i],high=l>item.level,linked=!!g&&!!Craft.maxAt(g,item.level)
+      if(high)locked++
+      const disabled=high||!linked||selected(g)
+      const action=high?'iLvl '+l:!linked?L('Reference','Справка'):selected(g)?L('In group','В целях'):L('+ Target','+ Цель')
+      const origin=GAME.items[name]?artName(name)+' '+html(nameOf(name)):html(name)
+      const info=[origin,l?'iLvl '+l:'',w?L('weight ','вес ')+w:''].filter(Boolean).join(' · ')
+      return '<button data-index="'+i+'" '+(disabled?'disabled':'')+' class="'+(high?'locked':'')+'">'+([1,2].includes(s)?tag({side:s}):'<span></span>')+'<span>'+html(L(en,ru||en))+'<small>'+info+'</small></span><b>'+action+'</b></button>'
+    }).join('')
+    sections.push('<h3>'+html(title)+' · '+rows.length+'</h3>'+content)
+  }
+  $('catalogCount').textContent=count+L(' tier rows · ',' строк тиров · ')+locked+L(' above item level. Reference rows are outside the planner.',' выше уровня предмета. Справочные свойства не участвуют в планировании.')
+  $('modRows').innerHTML=sections.join('')
+  $('modRows').scrollTop=0
+}
+$('modSource').onchange=$('modSide').onchange=$('modQuery').oninput=catalogRows
+$('modRows').onclick=e=>{
+  const b=e.target.closest('button:not(:disabled)')
+  if(!b)return
+  const g=item.pool[b.dataset.index]
+  const line=b.querySelector('span:nth-child(2)').firstChild.data
+  const values=(line.match(/\(\d+(?:\.\d+)?—\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g)||[]).map(x=>Number(x.match(/\d+(?:\.\d+)?/)[0]))
+  choose(g,values)
+}
 function drawGoals(){
-  $('goals').innerHTML=goals.map(({g,min},i)=>'<div class="goal">'+tag(g)+'<label for="g'+i+'" title="'+html(g.en)+'">'+goalLabel(g)+'</label> ≥ <input id="g'+i+'" type="number" min="1" value="'+min+'" title="'+L('Maximum ','Максимум ')+Craft.maxAt(g,item.level)+'"><button aria-label="'+L('Remove modifier','Удалить свойство')+'">×</button></div>').join('')||L('<small>Type a modifier and its minimum, e.g. “Life 80”.</small>','<small>Введите мод и порог, например «здоровье 80». Можно выбрать несколько целей.</small>')
+  $('goals').innerHTML=goals.map((goal,i)=>{
+    const g=goal.g,max=Craft.limits(g,item.level)
+    const inputs=Craft.minima(goal).map((v,j)=>'<input id="g'+i+(j?'_'+j:'')+'" type="'+(g.fixed?'hidden':'number')+'" step="'+(1/(g.scale||1))+'" min="0" value="'+v+'" aria-label="'+html(g[language])+' '+(j+1)+'" title="'+L('Maximum ','Максимум ')+max[j]+'">').join(' / ')
+    return '<div class="goal">'+tag(g)+'<label for="g'+i+'">'+html(g[language])+'</label><span class="thresholds">'+(g.fixed?'':'≥ ')+inputs+'</span><button aria-label="'+L('Remove modifier','Удалить свойство')+'">×</button></div>'
+  }).join('')||L('<small>Search for a modifier or browse all tiers and sources.</small>','<small>Введите свойство или откройте все тиры и источники.</small>')
   ;[...$('goals').querySelectorAll('.goal')].forEach((el,i)=>{
-    el.querySelector('input').oninput=e=>{goals[i].min=Number(e.target.value);recalc(true)}
+    el.querySelectorAll('input').forEach((field,j)=>field.oninput=e=>{
+      if(j)goals[i].more[j-1]=Number(e.target.value)
+      else goals[i].min=Number(e.target.value)
+      recalc(true)
+    })
     el.querySelector('button').onclick=()=>{goals.splice(i,1);drawGoals()}
   })
   recalc(true)
 }
 function step(s,i){
-  let text=L('Minimum ','Минимум ')+html(s.goal.g[language].replace('#',s.goal.min))+'.'
+  let text=L('Minimum ','Минимум ')+html(Craft.fill(s.goal.g[language],Craft.minima(s.goal)))+'.'
   if(s.description)text=(s.replace?L('Replace ','Замените ')+html(s.replace)+'. ':'')+html(s.description)+' '+text
   if(s.early!=null)text=L('Immediate hit ','Цель сразу ')+pct(s.early)+L('. Group still open ','. Группа свободна ')+pct(s.open)+'.'
-  if(s.lo)text=(s.onlyOpen?L('If still open, ','Если группа свободна, '):'')+html(s.goal.g[language].replace('#',s.lo+'–'+s.hi))+'.'
+  if(s.range)text=(s.upgrade?L('Magic → Rare. ','Волшебный → редкий. '):s.onlyOpen?L('If still open, ','Если группа свободна, '):'')+html(Craft.formatRange(s.goal.g[language],s.range))+'.'
+  if(s.removal){
+    text+='<br>'+L('Hit ','Свойство ')+pct(s.roll)+L(' · Keep selected mods ',' · Сохранение отмеченных свойств ')+pct(s.survival)
+    text+='<div class="risk">'+L('Removes one modifier','Удаляется одно свойство')+s.removal.map(x=>'<div class="'+(x.keep?'loss':'')+'">'+pct(x.p)+' · '+html(x.text)+'</div>').join('')+'</div>'
+  }
   if(!s.lo&&s.early==null&&s.p<1)text+=L(' Stop on a miss.',' При промахе остановитесь.')
   const omen=s.omen?'<small class="omen">'+artName(s.omen)+' '+html(nameOf(s.omen))+'</small>':''
   return '<div class="step"><div class="num">'+(i+1)+'</div>'+artName(s.name)+'<div class="text">'+omen+'<div class="name">'+html(nameOf(s.name))+'</div><small>'+text+'</small></div><div class="odds '+(s.p===1?'ok':'')+'">'+pct(s.p)+'<small>'+money(s.price)+'</small></div></div>'
@@ -137,9 +225,22 @@ function recalc(reset=false){
     '<details><summary>'+L('Calculation · ','Расчёт · ')+num(attempts)+L(' attempts on average',' попыток в среднем')+'</summary>'+
     L('Restart with an equivalent item after a miss. Expected replacement spend is ','При промахе начинаем заново с равноценной вещи. Средняя стоимость замен ')+money((attempts-1)*base)+'. '+
     L('The initial base is owned. Costs are weighted by the chance of reaching each step. No resale.','Первая вещь уже есть. Расход взвешен по шансам дойти до каждого шага. Без перепродажи.')+'<br>'+
-    steps.map((s,i)=>L('Step ','Шаг ')+(i+1)+' · '+html(nameOf(s.name))+' · '+(s.description?html(s.description):s.total?L('eligible weight ','подходящий вес ')+num(s.good)+' / '+num(s.total):s.lo?L('uniform roll ','равномерный ролл ')+s.lo+'–'+s.hi:L('branch on first roll','ветвление после первого броска'))+'.').join('<br>')+
+    steps.map((s,i)=>L('Step ','Шаг ')+(i+1)+' · '+html(nameOf(s.name))+' · '+(s.description?html(s.description):s.total?L('eligible weight ','подходящий вес ')+num(s.good)+' / '+num(s.total):s.range?html(Craft.formatRange(s.goal.g[language],s.range)):L('branch on first roll','ветвление после первого броска'))+'.').join('<br>')+
     '<br>PoE2DB · '+DB.date+' · '+L('Additive orbs, directional Omens and single-mod Essences. One remaining Rare target also checks Chaos Orbs and priced Forgemarks.','Сферы добавления, направленные предзнаменования и однозначные сущности.')+'</details>'
   }catch(e){$('plan').innerHTML='<div class="verdict">'+html(e.message)+'</div>'}
+  if(plan?.steps.some(s=>s.total)&&item.pool.every(g=>g.tiers.every(t=>t[1]===1))){
+    $('plan').insertAdjacentHTML('beforeend','<small class="caution">'+L('Estimate only. PoE2DB lists weight 1 for every base tier in this class. Actual roll odds may differ.','Оценка. У всех обычных тиров класса в PoE2DB вес 1. Реальные шансы могут отличаться.')+'</small>')
+  }
+  for(const [i,goal] of goals.entries()){
+    if(goal.g.family!=='IncreaseSocketedGemLevel')continue
+    for(const g of item.pool.filter(m=>m!==goal.g&&m.family===goal.g.family&&m.perfect&&Craft.maxAt(m,item.level))){
+      const n=g.perfect[0][0],button=document.createElement('button')
+      button.className='alternate'
+      button.innerHTML=artName(n)+'<span>'+L('Alternative · ','Другой мод · ')+html(nameOf(n))+'<small>'+html(Craft.formatRange(g[language],Craft.essenceRange(g.perfect[0])))+'</small></span><b>'+L('Switch','Выбрать')+'</b>'
+      button.onclick=()=>choose(g,[],i)
+      $('plan').append(button)
+    }
+  }
   $('trade').disabled=!url
   compare()
 }
@@ -179,7 +280,7 @@ $('apply').onclick=()=>loadItem($('raw').value)
 $('example').onclick=()=>loadItem(demo,true)
 $('help').onclick=()=>$('guide').showModal()
 $('find').onfocus=$('find').oninput=menu
-$('browse').onclick=()=>{$('find').focus();menu()}
+$('browse').onclick=openCatalog
 $('find').onkeydown=e=>{if(e.key==='Enter')$('menu').querySelector('button')?.click()}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.finder'))$('menu').hidden=true})
 document.addEventListener('paste',e=>{

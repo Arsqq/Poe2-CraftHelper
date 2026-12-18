@@ -79,7 +79,7 @@ function showOutcomes(){
   const row=r=>{
     const label=r.label||r.g[language]
     const goal=goals.find(x=>x.g===r.g)
-    const details=r.eligible?.map(([lv,w,a,b])=>'<small>iLvl '+lv+' · '+(a?html(label.replace('#',a===b?a:a+'–'+b)):html(label))+' · '+pct(r.p*w/r.weight)+'</small>').join('')
+    const details=r.eligible?.map(([lv,w,...range])=>'<small>iLvl '+lv+' · '+html(Craft.formatRange(label,range))+' · '+pct(r.p*w/r.weight)+'</small>').join('')
     const chance=r.p==null?'':pct(r.p)
     const content='<span>'+([1,2].includes(r.side||r.g?.side)?tag(r.g||r):'')+' '+html(label)+(r.source?' · '+html(nameOf(r.source)):'')+'</span><b>'+chance+(r.level?' iLvl '+r.level:'')+'</b>'
     return details?'<details class="'+(goal?'target':'')+'"><summary>'+content+'</summary>'+details+'</details>':'<div class="resultLine">'+content+'</div>'
