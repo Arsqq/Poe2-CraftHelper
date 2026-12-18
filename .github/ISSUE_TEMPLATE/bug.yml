@@ -1,22 +1,22 @@
-name: Ошибка или неверный расчёт
-description: Сообщите, на каком предмете и шаге возникла проблема.
-title: "[Ошибка] "
+name: Report a bug
+description: Describe an item, an incorrect calculation or an overlay issue.
+title: "[Bug] "
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Что произошло?
-      description: Укажите шаги, ожидаемый результат и что вы увидели.
+      label: What happened?
+      description: Include the steps, the expected result and the result you saw.
     validations:
       required: true
   - type: textarea
     id: item
     attributes:
-      label: Текст предмета и желаемые моды
-      description: Удалите любые личные данные. Не отправляйте токены и cookies.
+      label: Item text and target modifiers
+      description: Remove personal details. Never share cookies or tokens.
       render: text
   - type: input
     id: system
     attributes:
-      label: Версия оверлея, Windows, язык клиента и лига
-      placeholder: 0.1.0-alpha.1, Windows 11, RU, Standard
+      label: Overlay version, Windows version, client language and league
+      placeholder: 0.2.0-alpha.2, Windows 11, EN, Standard

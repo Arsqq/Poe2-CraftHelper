@@ -1,0 +1,40 @@
+#language{font-size:12px;color:var(--gold)}
+header #library{width:auto;padding:0 12px;color:var(--gold);border-color:#765a3d}
+#baseArt{object-fit:contain;object-position:center;padding:11px;filter:drop-shadow(0 3px 4px #0009)}
+.orb{width:34px;height:34px;object-fit:contain;vertical-align:middle}
+.omen{color:var(--gold);margin:2px 0}
+.omen .orb,.chips .orb{width:24px;height:24px}
+#bench{width:min(920px,97vw);height:min(675px,96vh);max-height:97vh;max-width:98vw;padding:0}
+#bench[open]{display:flex;flex-direction:column;overflow:hidden}
+#bench form,#basket{padding:10px 20px;gap:12px}
+#benchBase{color:#d8bd9b;margin-left:auto}
+.benchGrid{display:grid;grid-template-columns:37% 63%;border-block:1px solid var(--line);min-height:0;flex:1}
+.inventory{display:flex;flex-direction:column;min-height:0;gap:8px;padding:14px 10px 0;background:#19191f}
+#bench input,#bench select{border:1px solid #49414a;background:#17161c;padding:8px;font-size:13px}
+#bench input[type=number]{width:89px}
+#results,.focus{overflow-y:auto;scrollbar-color:#62514b transparent;scrollbar-width:thin}
+#results button{display:flex;align-items:center;gap:8px;font-size:12px;width:100%;text-align:left;padding:7px}
+#results button.selected{border-color:#886341;background:#463026;color:var(--gold)}
+#results button small{margin-left:auto;font-size:11px;color:var(--gold)}
+.focus{padding:16px 21px;min-width:0;background:linear-gradient(145deg,#32241e,#1c1b22 40%)}
+#materialIcon{width:56px;height:56px;object-fit:contain}
+#materialName{flex:1;font-size:18px}
+#origin{font-size:11px;color:#c5b6ae}
+#effect{white-space:pre-line;font-size:13px;color:#dfd7d2;line-height:1.55}
+#controls{display:flex;gap:8px;flex-wrap:wrap}
+#controls select{flex:1;min-width:140px}
+#budget{margin:12px 0;color:#d4beaa;font-size:12px}
+#summary{font-size:12px;line-height:1.6;color:var(--dim)}
+#outcomes .label{margin-top:16px;color:#e3b989;padding-bottom:7px}
+#outcomes details{margin:0}
+#outcomes summary,.resultLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#ece3df;padding:7px 0;gap:10px;border-top:1px solid #39343a}
+#outcomes b{color:var(--mint);white-space:nowrap}
+#outcomes details summary:after{content:'+';color:var(--gold)}
+#outcomes details[open] summary:after{content:'−'}
+#outcomes details summary b{margin-left:auto}
+#outcomes details.target summary{color:var(--gold)}
+#outcomes details small{padding:4px 12px}
+#basket{display:flex;align-items:center;font-size:12px}
+.chips{display:flex;gap:5px;flex:1;overflow-x:auto}
+.chips button{padding:4px;white-space:nowrap;background:#131318}
+@media(max-width:860px){header{gap:4px;padding:0 10px}#league{max-width:165px}.step{gap:7px}}

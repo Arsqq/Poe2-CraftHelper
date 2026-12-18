@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css">
-<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="app.js"></script>
+<title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css">
+<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
 </head><body>
 <div class="shell">
 <header>
-<svg width="36" height="38" viewBox="0 0 40 42" aria-hidden="true"><path fill="none" stroke="#f8c677" stroke-width="1.5" d="M20 2 38 20 20 39 2 20Z M20 8l5 8-5 4-5-4Z"/><path fill="#f8c677" d="m6 16 14 7 14-7-4 7-7 3v3l3 2H14l3-2v-3l-7-3Z"/></svg>
+<img width="35" alt="" src="art/Currency/CurrencyAddModToRare.webp">
 <h1>Poe2 <strong>CraftHelper</strong></h1>
 <span class="spacer" id="drag"><span class="native">Захват в игре <kbd>Ctrl Q</kbd></span></span>
+<button id="library" class="small">Workbench</button><button id="language" title="Language / Язык">EN</button>
 <select id="league" aria-label="Лига"></select><button id="refresh" title="Обновить курсы poe.ninja">↻</button>
 <button id="help" title="Как пользоваться">?</button><button class="native" id="minimize" title="Свернуть">−</button><button class="native" id="exit" title="Закрыть">×</button>
 </header>
@@ -18,7 +19,7 @@
 <div class="row"><h2>Предмет</h2><button class="small" id="import">Вставить текст <kbd>Ctrl V</kbd></button></div>
 <article class="item">
 <div id="badge">ПРИМЕР</div>
-<img src="sigil.svg" alt="" width="127" height="131">
+<img id="baseArt" alt="" width="127" height="131">
 <div class="desc"><div class="eyebrow" id="rarity"></div><h3 id="title"></h3><div id="base"></div></div>
 <div class="lines" id="mods"></div>
 </article>
@@ -49,4 +50,23 @@
 <p>Расчёты приблизительные. Используются веса PoE2DB и равномерные целые значения. Особые базы, катализаторы, метакрафт, знамения, замена модов и сложные составные свойства могут потребовать отдельного расчёта. Нажмите PoE2Craft для проверки в симуляторе.</p>
 <p>Trade ищет по выбранной базе и явным целям. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю.</p>
 <small>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</small></dialog>
+<dialog id="bench">
+<form method="dialog" class="row"><h2 id="benchTitle">Workbench</h2><span id="benchBase"></span><button aria-label="Close">×</button></form>
+<div class="benchGrid">
+<div class="inventory">
+<input id="search" autocomplete="off" placeholder="Search consumables">
+<select id="category" aria-label="Category"></select>
+<div id="results"></div>
+</div>
+<div class="focus">
+<div class="row"><img id="materialIcon" alt=""><h3 id="materialName"></h3><button id="origin">PoE2DB ↗</button></div>
+<p id="effect"></p>
+<div id="controls"></div>
+<div class="row" id="budget"></div>
+<div id="summary"></div>
+<div id="outcomes"></div>
+</div>
+</div>
+<div id="basket"></div>
+</dialog>
 <div id="toast" hidden></div></body></html>

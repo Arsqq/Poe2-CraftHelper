@@ -1,69 +1,84 @@
 <p align="center">
-  <img src="docs/banner.svg" width="100%" alt="Poe2 CraftHelper — помощник по крафту для Path of Exile 2">
+  <img src="web/art/Currency/CurrencyAddModToRare.webp" width="84" alt="Exalted Orb">
+</p>
+
+<h1 align="center">Poe2 CraftHelper</h1>
+
+<p align="center">
+  <strong>Plan your next craft in Path of Exile 2.</strong><br>
+  Hover an item, choose the modifiers you want and see the odds, the expected cost and the price of buying instead.
 </p>
 
 <p align="center">
-  <strong>Стоит ли тратить валюту на эту вещь?</strong><br>
-  Выберите нужные моды. Оверлей покажет шанс каждого шага и сколько в среднем уйдёт на крафт.
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.0-alpha.2"><img src="https://img.shields.io/badge/Release-0.2.0%20alpha%202-c98c43?style=for-the-badge" alt="Release notes"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose"><img src="https://img.shields.io/badge/GitHub-Report%20a%20bug-6654ab?style=for-the-badge&amp;logo=github" alt="Report a bug"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.1.0-alpha.1/Poe2-CraftHelper-win-x64.zip"><img src="docs/download.svg" width="300" alt="Скачать ZIP для Windows x64"></a>
+  <sub>Windows 10 / 11 · Portable · English by default · <a href="docs/ru.md">Русский</a> · <a href="docs/guide.md">How odds work</a></sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.1.0-alpha.1">Альфа 0.1.0 • SHA-256</a>　·　
-  <a href="#первый-крафт">Быстрый старт</a>　·　
-  <a href="docs/guide.md">Как считаются шансы</a>　·　
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose">Сообщить об ошибке</a>
+  <img src="preview.png" width="810" alt="Ruby Ring crafting plan with Greater Orb of Augmentation and Greater Essence of Thawing">
 </p>
 
-![Оверлей показывает две операции для кольца с рубином, шанс 4,32% и средние расходы 31,2 ex](preview.png)
+## Screenshots
 
-## Первый крафт
+| Exalted Orb + Omen | Greater Chaos Orb | Bloodvial of Rithva |
+|:---:|:---:|:---:|
+| [![Suffix pool](docs/omens.png)](docs/omens.png) | [![Removal odds](docs/chaos.png)](docs/chaos.png) | [![Bloodmarks](docs/bloodmark.png)](docs/bloodmark.png) |
 
-1. Распакуйте **весь ZIP** и запустите `Poe2CraftHelper.exe`. Выберите свою лигу. При первом запуске уже открыт пример с кольцом.
-2. Наведите мышь на предмет в игре и нажмите <kbd>Ctrl</kbd> + <kbd>Q</kbd>. Можно скопировать вещь через <kbd>Ctrl</kbd> + <kbd>C</kbd> и вставить текст в оверлей. Подойдут русские и английские описания.
-3. Введите `здоровье 80`, выберите свойство, затем добавьте другие цели. Укажите цену **замены базы** после промаха. Пустое поле означает бесплатную замену.
-4. Сравните варианты **«Дешевле»** и **«Выше шанс»**. После промаха скопируйте вещь заново, чтобы проверить, доступен ли следующий шаг.
-5. Нажмите **«Сравнить на Trade»**. Проверьте фильтры и цену готового предмета. Если Trade запрашивает проверку, откройте поиск в браузере и впишите цену в ex или div.
+| Abyss · Preserved Collarbone | Breach · Altered Collarbone | Corruption · Vaal Orb |
+|:---:|:---:|:---:|
+| [![Abyss](docs/abyss.png)](docs/abyss.png) | [![Breach](docs/breach.png)](docs/breach.png) | [![Corruption](docs/vaal.png)](docs/vaal.png) |
 
-> [!TIP]
-> <kbd>Esc</kbd> сворачивает окно. Чтобы переместить оверлей, потяните за середину заголовка. В игре используйте оконный режим или окно без рамки.
+## Get started
 
-**Системные требования** — Windows 10/11 x64, .NET Framework 4.8 и [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Установщик не нужен. Исполняемый файл без цифровой подписи.
+1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.0-alpha.2).
+2. Select your league. Use windowed or borderless mode in Path of Exile 2.
+3. Hover an item and press <kbd>Ctrl</kbd> + <kbd>Q</kbd>, or paste its English or Russian description with <kbd>Ctrl</kbd> + <kbd>V</kbd>.
+4. Search for `Life 80` and `Cold Resistance 30`. Enter the cost of replacing your starting item after a miss.
+5. Switch between **Lowest cost** and **Best odds**. Stop on a miss and import the new result to check the remaining slots.
 
-## Почему 3,60 ex за проход превращаются в 31,20 ex?
+Use <kbd>Esc</kbd> to minimize. Drag the middle of the title bar to move the overlay. Click **EN** to switch to Russian. Requires .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-На скриншоте у волшебного кольца уже есть суффикс силы. Нужны ещё **80 здоровья** и **30% сопротивления холоду**.
+## Features
 
-| Шаг | Что должно получиться | Шанс | Расход |
-|:--|:--|--:|--:|
-| 1 · Сфера усиления | Префикс с 80 или более здоровья | 4,32% | 0,2451 ex |
-| 2 · Большая сущность таяния | От 31 до 35% сопротивления холоду | 100% | 3,36 ex |
+**Crafting Plan**
 
-Второй шаг гарантирован, но до него нужно дойти. По этому плану после промаха на первом шаге мы берём другую основу за 1 ex. В среднем понадобится около 23 попыток, причём дорогая сущность расходуется только в конце. Так получается **31,20 ex в среднем до успеха**. Это пример по ценам со скриншота. В вашей лиге расходы могут отличаться.
+- Check open Prefix and Suffix slots, item level restrictions and conflicting modifier groups.
+- Compare ordered routes using basic, Greater and Perfect orbs, directional Omens and supported Essences.
+- When a Rare item needs one more target, compare Chaos Orb replacements and priced Forgemarks, including the risk of losing a required modifier.
+- Inspect each roll and the average cost of starting over. A 100% step can still follow a risky first step.
 
-## Что умеет альфа
+**Workbench**
 
-| Возможность | Поддержка |
-|:--|:--|
-| Предметы | 52 группы экипировки. Обычные, волшебные и редкие предметы |
-| Планирование | Уровень вещи, занятые группы модов, свободные префиксы и суффиксы |
-| Валюта | Базовые сферы и часть эссенций. Курсы [poe.ninja](https://poe.ninja/poe2/economy) |
-| Торговля | Фильтры по базе и явным целям. Чтение первого лота экспериментальное, цену можно ввести вручную |
+- Search 645 entries, including 45 distinct Omens, 82 Essences, Catalysts, Runes, Idols and Soul Cores. Item names, effects and icons come from game data.
+- Pair a currency with an Omen. Expand modifier families for tier chances. Inspect removal odds, two-modifier rolls, Abyss and Breach pools, Forgemarks, Bloodmarks and Corruption.
+- Set an unlisted currency price or add materials to a separate budget. Manual prices apply to the selected league during the session.
+
+**Craft or buy?**
+
+Select **Compare on Trade** to open the official search for the base and your explicit targets. Check the filters and enter the listing price in ex or div. Reading the first listing inside WebView2 is experimental and may be blocked by a site challenge.
 
 > [!IMPORTANT]
-> Проверены расчёты и запуск Windows-сборки. Захват внутри игры и чтение живого лота ещё требуют проверки. Калькулятор не учитывает все механики крафта. Гарантия относится только к [описанной модели](docs/guide.md). Валюту применяет сам игрок.
+> Alpha software. The catalog is broader than automatic planning. Some entries are reference only. Conditional percentages describe the displayed pool, not the chance of entering it. Legacy entries may be unavailable in the current league. [Model and limitations](docs/guide.md)
 
-## Документация
+## Example
 
-- [Расчёт бюджета, ограничения и приватность](docs/guide.md)
-- [Сборка, тесты и обновление данных](docs/development.md)
-- [История версий и файлы для скачивания](https://github.com/Arsqq/Poe2-CraftHelper/releases)
+A Magic Ruby Ring has one Suffix. With a Greater Orb of Augmentation, the eligible Prefix weight in this example is 30,500. Tiers meeting the Life target contribute 2,000, so the first step has a **6.56%** chance. Greater Essence of Thawing then guarantees at least 31% Cold Resistance. With the example prices and a 1 ex replacement item, that works out to **28.79 ex on average**. Your league prices may differ.
 
-Данные о модах взяты из [PoE2DB](https://poe2db.tw/us/Modifiers). Проверить план вручную можно в [PoE2Craft](https://poe2craft.com/simulator). Благодарим авторов [LazyPoe2](https://github.com/andyanthoine/LazyPoe2) и [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) за ориентиры по работе оверлеев.
+## Privacy and game interaction
 
----
+The overlay reads the clipboard on manual capture and replaces its previous contents through Ctrl+C. It does not read game memory or apply crafting currency. Item parsing and odds run locally. Currency prices come from poe.ninja. Trade receives your league, base and selected filters when you open a search. Review [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
 
-<sub>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</sub>
+## Development and credits
+
+[Build and test](docs/development.md) · [Report a problem](https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose) · [All releases](https://github.com/Arsqq/Poe2-CraftHelper/releases)
+
+Game data and art © Grinding Gear Games, sourced via [PoE2DB](https://poe2db.tw/us/Items). Prices from [poe.ninja](https://poe.ninja/docs/api). Mechanics cross-checked with [PoE2Craft](https://poe2craft.com/simulator). The project takes UI inspiration from [LazyPoe2](https://github.com/andyanthoine/LazyPoe2) and [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2).
+
+[Third-party notices](licenses/README.md) cover external components. The MIT notice for the Trade mapping belongs to Exiled Exchange 2. CraftHelper has no separate open-source license yet.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

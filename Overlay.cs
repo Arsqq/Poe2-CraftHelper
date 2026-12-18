@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Reflection.AssemblyProduct("Poe2 CraftHelper")]
 [assembly: System.Reflection.AssemblyTitle("Poe2 CraftHelper")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.1")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.0-alpha.1")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0-alpha.2")]
 
 class Overlay : Form {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
@@ -41,7 +41,8 @@ class Overlay : Form {
     readonly HashSet<string> fetching=new HashSet<string>();
     readonly ForegroundHook hook;
     IntPtr listener;
-    bool bound,busy;
+    bool bound,busy,russian;
+    string T(string en,string ru){return russian?ru:en;}
     readonly bool smoke;
     readonly bool onlineTest;
     Form shop;
@@ -87,7 +88,7 @@ class Overlay : Form {
             core.Navigate(local+"index.html");
         }catch(Exception e){
             if(smoke)Environment.Exit(4);
-            MessageBox.Show("Не удалось загрузить Microsoft Edge WebView2.\n"+e.Message,Text);
+            MessageBox.Show(T("Could not load Microsoft Edge WebView2.\n","Не удалось загрузить Microsoft Edge WebView2.\n")+e.Message,Text);
             Close();
         }
     }
@@ -107,7 +108,7 @@ class Overlay : Form {
         if(IsGame(hwnd)){
             if(!bound){
                 bound=RegisterHotKey(Handle,1,0x4002,0x51);
-                if(!bound)Post(new {error="Ctrl+Q уже занята. Используйте ручную вставку."});
+                if(!bound)Post(new {error=T("Ctrl+Q is already in use. Paste the item manually.","Ctrl+Q уже занята. Используйте ручную вставку.")});
             }
         }else if(bound){UnregisterHotKey(Handle,1);bound=false;}
     }
@@ -129,14 +130,14 @@ class Overlay : Form {
             string text=before==GetClipboardSequenceNumber()?"":Clipboard.GetText();
             WindowState=FormWindowState.Normal;Activate();ui.Focus();
             if(text.Length<=16000&&(text.Contains("Rarity:")||text.Contains("Редкость:")))Post(new {item=text});
-            else Post(new {error="Предмет не скопирован. Наведите курсор и повторите или вставьте текст вручную."});
-        }catch{Post(new {error="Буфер обмена недоступен. Повторите вручную."});}
+            else Post(new {error=T("No item copied. Hover the item and try again or paste manually.","Предмет не скопирован. Наведите курсор и повторите или вставьте текст вручную.")});
+        }catch{Post(new {error=T("Clipboard unavailable. Try pasting the item.","Буфер обмена недоступен. Повторите вручную.")});}
         finally{busy=false;}
     }
     async Task<object> Get(string path){
         using(var client=new WebClient()){
             client.Encoding=Encoding.UTF8;
-            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.1.0-alpha.1 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
+            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.2.0-alpha.2 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
             var task=client.DownloadStringTaskAsync(new Uri(economy+path));
             if(await Task.WhenAny(task,Task.Delay(12000))!=task){client.CancelAsync();throw new TimeoutException();}
             return json.DeserializeObject(await task);
@@ -150,7 +151,13 @@ class Overlay : Form {
                 ui.CoreWebView2.PostWebMessageAsJson(previous.Item2);return;
             }
             var path="exchange/current/overview?league="+Uri.EscapeDataString(league)+"&type=";
-            var data=new {league,markets=new[]{await Get(path+"Currency"),await Get(path+"Essences")},at=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()};
+            var markets=new List<object>();
+            foreach(var kind in new[]{"Currency","Essences","Ritual","Abyss","Breach","Verisium","Expedition","Delirium","Runes","SoulCores","Idols"}){
+                try {markets.Add(await Get(path+kind));}
+                catch {if(kind=="Currency")throw;}
+                if(IsDisposed)return;
+            }
+            var data=new {league,markets,at=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()};
             var message=json.Serialize(data);
             cache[league]=Tuple.Create(DateTime.UtcNow,message);
             if(!IsDisposed)ui.CoreWebView2.PostWebMessageAsJson(message);
@@ -162,6 +169,7 @@ class Overlay : Form {
         if(fields.Length<2)return;
         try {
             switch(fields[0]){
+                case "language":russian=fields[1]=="ru";break;
                 case "ready":
                     if(smoke){
                         var result=await ui.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('.step').length");
@@ -169,7 +177,7 @@ class Overlay : Form {
                     }
                     if(onlineTest)break;
                     listener=SetWinEventHook(3,3,IntPtr.Zero,hook,0,0,0);
-                    if(listener==IntPtr.Zero)Post(new {error="Горячая клавиша недоступна. Используйте ручную вставку."});
+                    if(listener==IntPtr.Zero)Post(new {error=T("Hotkey unavailable. Paste manually.","Горячая клавиша недоступна. Используйте ручную вставку.")});
                     Post(new {leagues=await Get("leagues")});break;
                 case "prices":
                     await Markets(fields[1]);
@@ -192,15 +200,15 @@ class Overlay : Form {
                         await Trade(fields[2],int.Parse(fields[1]));
                     break;
             }
-        }catch{if(onlineTest)Environment.Exit(7);Post(new {error="Не удалось открыть источник. Проверьте подключение и выбранную лигу."});}
+        }catch{if(onlineTest)Environment.Exit(7);Post(new {error=T("Source unavailable. Check your connection and league.","Не удалось открыть источник. Проверьте подключение и выбранную лигу.")});}
     }
     async Task Trade(string url,int revision){
         if(shop!=null&&!shop.IsDisposed)shop.Close();
         var window=shop=new Form{Text="Poe2 CraftHelper  ·  Trade",Width=1100,Height=760,StartPosition=FormStartPosition.CenterParent,BackColor=BackColor};
         var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=48,Padding=new Padding(5)};
-        var read=new Button{Text="Сравнить первый лот",AutoSize=true,Enabled=false,Height=32,BackColor=Color.Wheat};
-        var browser=new Button{Text="Открыть в браузере",AutoSize=true,Height=32,BackColor=Color.WhiteSmoke};
-        var info=new Label{Text="Сначала убедитесь, что фильтры верны и результаты загрузились.",AutoSize=true,ForeColor=Color.White,Padding=new Padding(5,9,0,0)};
+        var read=new Button{Text=T("Compare first listing","Сравнить первый лот"),AutoSize=true,Enabled=false,Height=32,BackColor=Color.Wheat};
+        var browser=new Button{Text=T("Open in browser","Открыть в браузере"),AutoSize=true,Height=32,BackColor=Color.WhiteSmoke};
+        var info=new Label{Text=T("Check the filters and wait for the results to load.","Сначала убедитесь, что фильтры верны и результаты загрузились."),AutoSize=true,ForeColor=Color.White,Padding=new Padding(5,9,0,0)};
         bar.Controls.AddRange(new Control[]{read,browser,info});
         var view=new WebView2{Dock=DockStyle.Fill};
         window.Controls.Add(view);window.Controls.Add(bar);
@@ -227,7 +235,7 @@ class Overlay : Form {
                 if(values==null||values.Length!=2)throw new FormatException();
                 Post(new {revision,offer=values[0],unit=values[1]});
                 window.Close();Activate();
-            }catch{info.Text="Цена не найдена. Укажите её вручную в основном окне.";}
+            }catch{info.Text=T("Price not found. Enter it in the main window.","Цена не найдена. Укажите её вручную в основном окне.");}
         };
         core.Navigate(url);
     }

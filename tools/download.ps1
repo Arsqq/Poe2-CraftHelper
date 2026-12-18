@@ -10,12 +10,31 @@ foreach($key in $classes.Split(' ')) {
     }
 }
 Invoke-WebRequest 'https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/dataParser/output/en/stats.ndjson' -OutFile "$dir/p2stats.ndjson" -UseBasicParsing
-$agent='Poe2CraftHelper/0.1.0-alpha.1 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)'
+$agent='Poe2CraftHelper/0.2.0-alpha.2 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)'
 $api='https://poe.ninja/poe2/api/economy'
 Invoke-WebRequest "$api/leagues" -OutFile "$dir/ninjaleagues.json" -UserAgent $agent -UseBasicParsing
 $league=[Uri]::EscapeDataString((Get-Content "$dir/ninjaleagues.json" -Encoding UTF8 -Raw | ConvertFrom-Json)[0].id)
-foreach($type in 'Currency','Essences'){
-    Invoke-WebRequest "$api/exchange/current/overview?league=$league&type=$type" -OutFile "$dir/p2$type.json" -UserAgent $agent -UseBasicParsing
+foreach($key in 'Stackable_Currency','Omens','Augment','Incubators'){
+    foreach($lang in 'us','ru'){
+        $file = if($lang -eq 'us' -and $key -in 'Stackable_Currency','Omens'){$key}else{"$lang$key"}
+        Start-Sleep -Milliseconds 1000
+        Invoke-WebRequest "https://poe2db.tw/$lang/$key" -OutFile "$dir/$file.html" -UseBasicParsing
+    }
+}
+foreach($type in 'Currency','Essences','Ritual','Abyss','Breach','Delirium','Expedition','Verisium','Runes','SoulCores','Idols'){
+    Invoke-WebRequest "$api/exchange/current/overview?league=$league&type=$type" -OutFile "$dir/$type.json" -UserAgent $agent -UseBasicParsing
 }
 node tools/data.cjs
 if($LASTEXITCODE){throw 'Data processing failed'}
+node tools/catalog.cjs
+if($LASTEXITCODE){throw 'Catalog failed'}
+$art=node -e "require('./web/GAME');console.log(JSON.stringify([...new Set([...Object.values(GAME.baseArt),...Object.values(GAME.items).map(x=>x.img)])]))" | ConvertFrom-Json
+foreach($img in $art){
+    if($img -notmatch '^[\w/.-]+$' -or $img.Contains('..')){throw 'Invalid image path'}
+    $file="web/art/$img.webp"
+    if(!(Test-Path -LiteralPath $file)){
+        New-Item -ItemType Directory -Force (Split-Path $file -Parent) | Out-Null
+        Invoke-WebRequest "https://cdn.poe2db.tw/image/Art/2DItems/$img.webp" -OutFile $file -UseBasicParsing
+        Start-Sleep -Milliseconds 500
+    }
+}

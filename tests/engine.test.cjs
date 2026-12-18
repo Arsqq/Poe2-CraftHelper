@@ -32,7 +32,7 @@ test('essence determinism and partial rolls',()=>{
   assert.equal(r.guarantee,false)
 })
 test('prefix only Augmentation, prices paid only if step reached',()=>{
-  const r=plan(magic,[life,cold],prices,1)
+  const r=plan(magic,[life,cold],prices,1,'cost',false)
   const p=3000/69500
   close(r.p,p)
   assert.equal(r.steps[0].name,'Orb of Augmentation')
@@ -48,16 +48,16 @@ test('normal opening includes early success and blocked family',()=>{
 })
 test('already done, weaker occupied, exhausted slots',()=>{
   assert.equal(plan(magic,[goal('Strength',5)],prices).expected,0)
-  assert.throws(()=>plan(magic,[goal('Strength',15)],prices),/занята/)
-  assert.throws(()=>plan(rare('+7 to Strength\n+6 to Dexterity\n+10 to Intelligence'),[cold],prices),/нет свободного/)
+  assert.throws(()=>plan(magic,[goal('Strength',15)],prices),/occupied/)
+  assert.throws(()=>plan(rare('+7 to Strength\n+6 to Dexterity\n+10 to Intelligence'),[cold],prices),/slots full/)
 })
 test('partial tier contributes fractional weight and filled suffixes are removed',()=>{
   const r=plan(rare('+7 to Strength\n+6 to Dexterity\n+10 to Intelligence'),[goal('IncreasedLife',130)],prices)
   close(r.p,500/69500)
 })
 test('impossible targets and missing prices',()=>{
-  assert.throws(()=>plan(magic,[goal('IncreasedLife',140)],prices),/максимум/)
-  assert.throws(()=>plan(magic,[cold],{}),/котировок/)
+  assert.throws(()=>plan(magic,[goal('IncreasedLife',140)],prices),/Maximum/)
+  assert.throws(()=>plan(magic,[cold],{}),/Missing currency/)
   assert.throws(()=>plan(magic,[cold,cold],prices))
   const boots=parse('Rarity: Normal\nRawhide Boots\n--------\nItem Level: 81')
   assert.throws(()=>plan(boots,[{g:boots.pool.find(g=>g.family==='MovementVelocity'),min:35}],prices))

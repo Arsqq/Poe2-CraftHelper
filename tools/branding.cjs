@@ -7,19 +7,14 @@ async function render(){
   const browser=await chromium.launch({channel:'msedge'})
   try{
     const page=await browser.newPage()
-    for(const [name,width,height] of [['banner',1200,260],['download',365,58]]){
-      await page.setViewportSize({width,height})
-      await page.goto(pathToFileURL(resolve('docs/'+name+'.svg')).href)
-      if(!await page.locator('svg').count())throw Error('Invalid SVG '+name)
-      await page.screenshot({path:'.deps/'+name+'.png',omitBackground:true})
-    }
     const sizes=[16,24,32,48,64,128,256]
     const header=Buffer.alloc(6+16*sizes.length)
     header.writeUInt16LE(1,2)
     header.writeUInt16LE(sizes.length,4)
     let offset=header.length
     const frames=[]
-    await page.goto(pathToFileURL(resolve('web/sigil.svg')).href)
+    await page.goto(pathToFileURL(resolve('web/art/Currency/CurrencyAddModToRare.webp')).href)
+    await page.evaluate(()=>{document.body.style='margin:0;background:transparent';document.querySelector('img').style='width:100%;height:100%;object-fit:contain;display:block'})
     for(const [i,size] of sizes.entries()){
       await page.setViewportSize({width:size,height:size})
       const png=await page.screenshot({omitBackground:true})

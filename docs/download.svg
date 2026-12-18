@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="365" height="58" viewBox="0 0 365 58">
-<defs><linearGradient id="h" x2="1" y2=".5"><stop stop-color="#ffe2aa"/><stop offset="1" stop-color="#f0ac60"/></linearGradient></defs>
-<rect width="365" height="58" rx="11" fill="url(#h)"/>
-<path d="M34 16v17m-7-7 7 7 7-7m-17 8v6h20v-6" fill="none" stroke="#3b241b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="61" y="36" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="bold" fill="#2c1a17">Скачать для Windows x64</text>
-</svg>

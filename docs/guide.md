@@ -1,22 +1,45 @@
 [← Poe2 CraftHelper](../README.md)
 
-# Как читать план крафта
+# How the numbers work
 
-Калькулятор перебирает порядки достижения целей с остановкой при первом несовпадении. Базовые операции — превращение, усиление, сфера царей, возвышение и однозначные эссенции для перехода от волшебной вещи к редкой. Есть отдельный маршрут для одной цели на белой базе с ранним успехом после превращения. Это ограниченный набор стратегий. Лучший маршрут среди них может отличаться от оптимального в игре.
+## One roll
 
-Для каждого случайного шага суммируются веса доступных тиров. Учитываются уровень, занятые группы и пределы префиксов и суффиксов. Вес подходящего тира умножается на долю целых значений, удовлетворяющих порогу, с допущением равномерного распределения. Получившийся вес делится на общий. Эссенция гарантирует семейство свойства, а значение может оказаться ниже цели. Детерминированным считается маршрут с вероятностью 100% на всех требуемых ветках модели.
+Start with the item class and item level. Exclude occupied modifier families and full sides. Magic items have at most one Prefix and one Suffix. Rare items have at most three of each. A directional Omen can limit the draw to one side.
 
-Для фиксированного пути шанс прохода p равен произведению условных вероятностей шагов. Сумма цен шагов показывает расход при выполнении всех действий. Среднее до успеха равно (C + (1 − p) × B) / p, где C — сумма цен, взвешенных по шансам дойти до соответствующего шага, B — стоимость замены. При раннем успехе после превращения эссенцию покупать не нужно. Попытки независимы, продажа неудачных вещей и остаточная стоимость не учитываются. Средняя стоимость не гарантирует, что данной суммы хватит.
+Each eligible tier contributes its spawn weight. When the target falls inside an integer range, the calculator multiplies the weight by the fraction of values that meet the threshold. Values within one tier are assumed equally likely. The sum of successful weights divided by total weight gives the chance. For example, two eligible modifiers weighted 1,000 and 250 have probabilities of 80% and 20%.
 
-## Границы версии 0.1
+[Minimum Modifier Level](https://poe2db.tw/us/Minimum_Modifier_Level) is 44 or 70 for Greater or Perfect Transmutation and Augmentation, and 35 or 50 for Regal, Exalted and Chaos Orbs. When the cutoff would eliminate a whole modifier type, the model retains its highest eligible tier. It rejects items below the currency minimum.
 
-* В локальном снимке 52 группы экипировки, включая разные типы защиты. Целями могут быть явные моды с одним положительным целым параметром. Наличие базы в справочнике ещё не гарантирует, что распознается любой скопированный экземпляр. Уникальные, неопознанные, осквернённые предметы и неоднозначные строки отклоняются. Для неоднозначного суффикса или префикса попробуйте расширенное копирование Ctrl+Alt+C.
-* Составные свойства, специальные ограничения отдельных баз, усиление качества катализаторами, осквернение, замена модов, совершенные и улучшенные сферы, знамения и метакрафт полностью не моделируются. Уровень тира из таблицы применяется и как консервативная отсечка для эссенций. Оценки зависят от полноты весов в источнике. После патча нужно сверить данные. Нет автоматического применения валюты.
-* Живые курсы запрашиваются через [poe.ninja](https://poe.ninja/docs/api), категории Currency и Essences. Ответы кэшируются в памяти на 45 минут. Для одной лиги есть локальный снимок. Отсутствие цены исключает путь из сравнения расходов.
-* Официальная страница [Trade](https://www.pathofexile.com/trade2) открывается по действию пользователя. Доступ к торговой площадке зависит от авторизации и проверок сайта. Приложение не обращается к закрытым API GGG. Отдельный профиль WebView2 хранит сессию сайта в `%LOCALAPPDATA%\Poe2CraftHelper\Trade`. Приложение не извлекает ключи и cookies. Описание предмета обрабатывается локально. При поиске в Trade передаются лига, база и целевые фильтры. [Правила GGG](https://www.pathofexile.com/developer/docs).
+## A route
 
-## Захват и буфер обмена
+The planner searches different orders of explicit targets. Each ordinary step must hit the specified group and minimum. A miss ends this attempt. On a Normal base with one target, a Transmutation can hit it outright or leave its family open for an Essence. The Essence cost applies only to the second branch.
 
-Когда активно окно игры, Ctrl+Q отправляет одно сочетание Ctrl+C и читает новое описание один раз. При копировании старое содержимое буфера заменяется. Горячая клавиша привязана к процессам семейства PathOfExile. Имена некоторых клиентов двух частей игры совпадают. Если ничего не происходит, вставьте скопированный текст в окно вручную.
+For a fixed path, multiply the conditional probabilities to get the success probability **p**. If **C** is the sum of step costs weighted by the chance of reaching each step and **B** is the price of an equivalent replacement base, expected spend is **(C + (1 − p) × B) / p**. The first base is already owned. Selling misses, salvaging a craft and the value of the starting item are excluded. Expected spend is not a spending limit.
 
-При поиске на Trade проверьте, все ли важные свойства внесены в цели. Свойства исходного предмета не добавляются к фильтрам автоматически. Цена первого предложения зависит от валюты и других характеристик вещи. Встроенное чтение распознаёт только ex и div.
+For one outstanding Rare target, the planner can also consider Chaos Orbs and priced Forgemarks. It rejects successful-looking replacement rolls that would remove another goal. A lower expected cost can come with lower odds per attempt. A guarantee only covers the choices in this model.
+
+## Workbench
+
+| Operation | How to read the result |
+|---|---|
+| Ordinary, Greater and Perfect orbs | A family percentage covers its eligible tiers. Expand the family for individual tiers. |
+| Omen of Greater Exaltation | Each percentage is the probability of seeing that family on either draw. The pool is updated after the first roll. The percentages sum to 200% when two modifiers are added. |
+| Orb of Alchemy | The model retains Magic modifiers and rolls until there are four. It prioritizes the selected side for directional Omens. |
+| Chaos Orb | Sum the replacement distributions over removable modifiers. The removed family can roll again in this model. |
+| Orb of Annulment, Fracturing Orb | Per-modifier odds among eligible candidates. Whittling requires identifiable tiers. Tied lowest tiers are treated equally. |
+| Divine Orb | Probability of the maximum value in each recognized single-value tier. |
+| Perfect Essences and Alloys | Recognized replacement groups and eligible removals. Check the effect text for item restrictions. |
+| Abyss and Breach | Conditional weight in the exclusive pool for one slot. The Well offers three choices. The probability of entering the pool and correlations between choices are not known here. Abyssal Echoes models an independent second draw in the same pool. |
+| Conquerors of Wraeclast | Choose a modifier for a Forgemark. Its side is retained in the model. Reforge at the bench. Upgrading Forgemarks are limited to item level 35. Bloodmarks use the relevant Bloodvial pool. |
+| Corruption | Percentages for a Vaal Orb are conditional on a corruption implicit. Other branches include irreversible outcomes. |
+| Other materials | Item description, price when available and manual budget. An absent percentage does not mean zero. |
+
+The pool selector also lists base-specific reference data, including tiers that may be locked on the current item. Workbench prices are per unit in Exalted Orbs. Adding a currency to the manual budget does not change item state or the automatic route.
+
+## Limits
+
+The included snapshot covers 52 equipment groups. Targets require a positive integer explicit value. Compound lines, catalyst magnitudes, special bases and some altered or already crafted items may not parse or may need a manual check. Unique, corrupted and unidentified input is excluded from automatic planning. Unknown lines stop parsing. Try an advanced copy with Ctrl+Alt+C.
+
+The snapshot is league-specific. Live data is cached in memory for 45 minutes. Some items in the game tables have no current price or drop source. A manually entered unit price overrides a league quotation for the session. Inspect the trade query before buying. The embedded site uses a separate WebView2 profile under `%LOCALAPPDATA%\Poe2CraftHelper\Trade`.
+
+Sources include [PoE2DB crafting](https://poe2db.tw/us/Crafting), [Omens](https://poe2db.tw/us/Omen), [Forgemarks](https://poe2db.tw/us/Forgemarks), [Bloodmarks](https://poe2db.tw/us/Bloodmarks) and [PoE2Craft’s Well of Souls guide](https://poe2craft.com/guides/abyss-well-of-souls).

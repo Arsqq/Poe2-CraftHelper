@@ -1,17 +1,16 @@
-## Первый публичный выпуск
+## Poe2 CraftHelper 0.2.0 Alpha 2
 
-**[Скачать для Windows x64](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.1.0-alpha.1/Poe2-CraftHelper-win-x64.zip)** · [Контрольная сумма SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.1.0-alpha.1/SHA256SUMS.txt)
+**[Download the portable Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/Poe2-CraftHelper-win-x64.zip)** · [SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/SHA256SUMS.txt)
 
-![Пример крафта кольца](https://raw.githubusercontent.com/Arsqq/Poe2-CraftHelper/v0.1.0-alpha.1/preview.png)
+![Crafting plan](https://raw.githubusercontent.com/Arsqq/Poe2-CraftHelper/v0.2.0-alpha.2/preview.png)
 
-Распакуйте весь архив и запустите `Poe2CraftHelper.exe`. Установщик не нужен. Для запуска нужны Windows 10/11 x64, .NET Framework 4.8 и [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Сборка без цифровой подписи.
+- English is now the default language. Click **EN** to switch to Russian.
+- New **Workbench** with 645 entries, 45 distinct Omens, in-game item images, modifier pools and a separate material budget.
+- Greater and Perfect currency, directional Omens, tier probabilities, removal odds, Chaos replacements and priced Forgemarks.
+- Inspect Abyss, Breach, Corruption, Bloodmarks, Essences and other league items.
 
-- Выберите лигу и вставьте предмет на русском или английском. Горячая клавиша захвата в игре — **Ctrl+Q**.
-- Добавьте моды, задайте пороги и укажите цену замены базы.
-- Сравните шанс, средние расходы и цену готового предмета на Trade.
+Extract the full ZIP and launch `Poe2CraftHelper.exe`. Windows 10 or 11 x64, .NET Framework 4.8 and WebView2 are required. The executable is unsigned.
 
-### Ограничения альфы
+Certain materials are reference only. Conditional probabilities describe the displayed pool. The in-game hotkey and live Trade listing extraction still need in-game verification. Manual paste and listing prices are available.
 
-В расчёте участвуют базовые сферы и часть эссенций. Захват внутри игры пока не проверен. При проверке Trade появилась страница Cloudflare, поэтому автоматическое чтение цены первого лота остаётся экспериментальным. Цену можно ввести вручную.
-
-[Как считаются вероятности](https://github.com/Arsqq/Poe2-CraftHelper/blob/v0.1.0-alpha.1/docs/guide.md) · [Сообщить об ошибке](https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose)
+[Read the calculation notes](https://github.com/Arsqq/Poe2-CraftHelper/blob/v0.2.0-alpha.2/docs/guide.md) · [Report a bug](https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose)

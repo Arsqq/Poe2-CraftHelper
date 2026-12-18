@@ -51,17 +51,3 @@ for(const file of fs.readdirSync(dir).filter(x=>/^p2us.*\.html$/.test(x))){
 console.log('Pools',Object.keys(pools).length)
 console.log(pools.Rings.mods.filter(g=>g.target).map(x=>[x.ru,x.trade]))
 write('DB',{date:new Date().toISOString().slice(0,10),pools})
-const league=JSON.parse(read('ninjaleagues.json'))[0].id
-const prices={}
-for(const type of ['Currency','Essences']){
-  const d=JSON.parse(read('p2'+type+'.json'))
-  const rate=d.core.primary==='exalted'?1:d.core.rates.exalted
-  if(!rate)throw Error('Missing exchange rate')
-  for(const item of d.items){
-    const value=d.lines.find(x=>x.id===item.id)?.primaryValue
-    if(value>0)prices[item.name]=value*rate
-  }
-  prices['Divine Orb']=d.core.primary==='divine'?rate:rate/d.core.rates.divine
-  prices['Exalted Orb']=1
-}
-write('SNAPSHOT',{league,prices,at:Date.now()})
