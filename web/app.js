@@ -3,12 +3,47 @@ const $=id=>document.getElementById(id)
 const host=window.chrome?.webview
 const demo='Item Class: Rings\nRarity: Magic\nRuby Ring of the Gorilla\n--------\nItem Level: 82\n--------\n+24% to Fire Resistance (implicit)\n--------\n+22 to Strength'
 const overrides={}
+let preferred=localStorage.getItem('budgetUnit')||'div'
+if(!Object.hasOwn(Money.orbs,preferred))preferred='div'
+let currency=preferred,replacementEx=null
+const fromEx=n=>Money.convert(n,'ex',currency,quote?.prices)
+const toEx=(n,unit=currency)=>Money.convert(n,unit,'ex',quote?.prices)
+const amount=n=>Money.format(fromEx(n),L('en-US','ru-RU'))
+const money=n=>amount(n)+' '+currency
+const inputAmount=n=>n==null?'':String(Number(fromEx(n).toPrecision(6)))
 function priceTable(){return {...quote?.prices,...overrides[$('league').value]}}
+function syncCurrency(){
+  currency=Money.rate(quote?.prices,preferred)?preferred:'ex'
+  const label=L('Budget currency','Валюта расчёта')
+  $('budgetLabel').textContent=label
+  $('costUnit').textContent=currency
+  $('cost').value=inputAmount(replacementEx)
+  if(!$('ask').value)$('unit').value=currency
+  for(const id of ['budgetCurrency','benchCurrency']){
+    const el=$(id)
+    el.setAttribute('aria-label',label)
+    el.innerHTML=Object.entries(Money.orbs).map(([key,name])=>{
+      const available=!!Money.rate(quote?.prices,key)
+      const title=nameOf(name)+(available?'':L(' · rate unavailable',' · нет курса'))
+      return '<button type="button" data-unit="'+key+'" title="'+html(title)+'" aria-label="'+html(title)+'" aria-pressed="'+(key===currency)+'" '+(available?'':'disabled')+'>'+artName(name)+' '+key+'</button>'
+    }).join('')
+    el.onclick=e=>{
+      const button=e.target.closest('button[data-unit]')
+      if(!button||button.disabled)return
+      preferred=button.dataset.unit
+      localStorage.setItem('budgetUnit',preferred)
+      const focusId=el.id
+      syncCurrency();rates();recalc()
+      if($('bench').open)renderLibrary()
+      $(focusId).querySelector('[aria-pressed=true]').focus({preventScroll:true})
+    }
+  }
+}
 const num=n=>n>1e6?n.toExponential(2):n.toLocaleString(L('en-US','ru-RU'),{maximumFractionDigits:n<1?4:2})
 const pct=p=>p===1?'100%':p<.000001?L('<0.0001%','<0,0001%'):num(Math.min(99.99,p*100))+'%'
 const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag=g=>'<span class="side s'+g.side+'" title="'+Craft.typeName(g.side)+'">'+Craft.typeName(g.side)[0]+'</span>'
-let item, goals=[],mode='cost',quote=SNAPSHOT,plan,url,example,toastTimer,revision=0
+let item, goals=[],mode='cost',quote=SNAPSHOT,plan,url,example,toastTimer
 function notify(s){
   $('toast').textContent=s;$('toast').hidden=false
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4100)
@@ -28,7 +63,8 @@ function loadItem(raw,isDemo=false){
   else if(example||item?.key!==parsed.key)goals=[]
   example=isDemo
   item=parsed
-  $('cost').value=example?'1':''
+  replacementEx=example?1:null
+  $('cost').value=inputAmount(replacementEx)
   showItem()
 }
 function showItem(){
@@ -79,27 +115,27 @@ function step(s,i){
   if(s.lo)text=(s.onlyOpen?L('If still open, ','Если группа свободна, '):'')+html(s.goal.g[language].replace('#',s.lo+'–'+s.hi))+'.'
   if(!s.lo&&s.early==null&&s.p<1)text+=L(' Stop on a miss.',' При промахе остановитесь.')
   const omen=s.omen?'<small class="omen">'+artName(s.omen)+' '+html(nameOf(s.omen))+'</small>':''
-  return '<div class="step"><div class="num">'+(i+1)+'</div>'+artName(s.name)+'<div class="text">'+omen+'<div class="name">'+html(nameOf(s.name))+'</div><small>'+text+'</small></div><div class="odds '+(s.p===1?'ok':'')+'">'+pct(s.p)+'<small>'+num(s.price)+' ex</small></div></div>'
+  return '<div class="step"><div class="num">'+(i+1)+'</div>'+artName(s.name)+'<div class="text">'+omen+'<div class="name">'+html(nameOf(s.name))+'</div><small>'+text+'</small></div><div class="odds '+(s.p===1?'ok':'')+'">'+pct(s.p)+'<small>'+money(s.price)+'</small></div></div>'
 }
 function recalc(reset=false){
-  if(reset){$('ask').value='';revision++}
+  if(reset){$('ask').value='';$('unit').value=currency}
   $('costMode').classList.toggle('active',mode==='cost')
   $('chanceMode').classList.toggle('active',mode==='chance')
   plan=null;url=null
   try{
     if(!quote)throw Error(L('Refresh prices or select a different league.','Обновите курсы или выберите другую лигу.'))
-    const base=Number($('cost').value)
+    const base=replacementEx??0
     plan=Bench.plan(item,goals,priceTable(),base,mode)
     url=Craft.market(item,goals,quote.league)
     const {p,expected,full,attempts,guarantee,steps,done}=plan
     const verdict=!steps.length?L('All targets are already present.','Все цели уже есть на предмете.'):p===1?L('Guaranteed in this model. Even the lowest roll meets your target.','Гарантировано в этой модели. Даже минимальное значение подходит.'):guarantee?L('A guaranteed path exists. Select Best odds.','Есть гарантированный путь. Выберите «Выше шанс».'):L('No guaranteed route among the methods checked.','Среди проверенных вариантов нет гарантированного.')
-    const metrics=[[L('Success','Шанс прохода'),pct(p)],[L('All steps','Все шаги'),num(full)],[L('Avg. to success','До успеха · ср.'),num(expected)]]
-    $('plan').innerHTML='<div class="metrics">'+metrics.map(([label,v],i)=>'<div><span class="label">'+label+'</span><b>'+v+(i?' <em>ex</em>':'')+'</b></div>').join('')+'</div>'+
-    '<div class="verdict '+(p===1?'ok':'')+'">'+verdict+(p<1&&!base?'<small>'+L('Replacement bases are priced at 0 ex.','Замены базы посчитаны по 0 ex.')+'</small>':'')+'</div>'+
+    const metrics=[[L('Success','Шанс прохода'),pct(p)],[L('All steps','Все шаги'),amount(full)],[L('Avg. to success','До успеха · ср.'),amount(expected)]]
+    $('plan').innerHTML='<div class="metrics">'+metrics.map(([label,v],i)=>'<div><span class="label">'+label+'</span><b class="'+(i&&v.length+currency.length>10?'long':'')+'">'+v+(i?' <em>'+currency+'</em>':'')+'</b></div>').join('')+'</div>'+
+    '<div class="verdict '+(p===1?'ok':'')+'">'+verdict+(p<1&&!base?'<small>'+L('Replacement bases are priced at 0 '+currency+'.','Замены базы посчитаны по 0 '+currency+'.')+'</small>':'')+'</div>'+
     (done.length?'<small>'+L('Already met: ','Уже выполнено целей: ')+done.length+'</small>':'')+
     steps.map(step).join('')+
     '<details><summary>'+L('Calculation · ','Расчёт · ')+num(attempts)+L(' attempts on average',' попыток в среднем')+'</summary>'+
-    L('Restart with an equivalent item after a miss. Expected replacement spend is ','При промахе начинаем заново с равноценной вещи. Средняя стоимость замен ')+num((attempts-1)*base)+' ex. '+
+    L('Restart with an equivalent item after a miss. Expected replacement spend is ','При промахе начинаем заново с равноценной вещи. Средняя стоимость замен ')+money((attempts-1)*base)+'. '+
     L('The initial base is owned. Costs are weighted by the chance of reaching each step. No resale.','Первая вещь уже есть. Расход взвешен по шансам дойти до каждого шага. Без перепродажи.')+'<br>'+
     steps.map((s,i)=>L('Step ','Шаг ')+(i+1)+' · '+html(nameOf(s.name))+' · '+(s.description?html(s.description):s.total?L('eligible weight ','подходящий вес ')+num(s.good)+' / '+num(s.total):s.lo?L('uniform roll ','равномерный ролл ')+s.lo+'–'+s.hi:L('branch on first roll','ветвление после первого броска'))+'.').join('<br>')+
     '<br>PoE2DB · '+DB.date+' · '+L('Additive orbs, directional Omens and single-mod Essences. One remaining Rare target also checks Chaos Orbs and priced Forgemarks.','Сферы добавления, направленные предзнаменования и однозначные сущности.')+'</details>'
@@ -108,12 +144,18 @@ function recalc(reset=false){
   compare()
 }
 function compare(){
-  const value=Number($('ask').value)*($('unit').value==='div'?quote?.prices['Divine Orb']:1)
+  const value=toEx(Number($('ask').value),$('unit').value)
+  if(plan&&$('ask').value&&!Number.isFinite(value)){
+    $('comparison').textContent=L('This listing currency has no exchange rate.','Нет курса валюты предложения.')
+    return
+  }
   const diff=value-plan?.expected
-  $('comparison').textContent=!plan?L('Choose reachable targets first.','Сначала выберите достижимые цели.'):!(value>0)?(!url?L('Missing Trade filters. Enter a manual price.','Нет фильтров Trade. Введите цену вручную.'):L('Enter a listing price in ex or div to compare.','Укажите цену предложения в ex или div для сравнения.')):Math.abs(diff)<.005?L('About the same cost.','Цены примерно равны.'):(diff>0?L('Crafting saves an average of ','Крафт в среднем дешевле на '):L('Buying saves an average of ','Покупка дешевле в среднем на '))+num(Math.abs(diff))+' ex.'
+  $('comparison').textContent=!plan?L('Choose reachable targets first.','Сначала выберите достижимые цели.'):!(value>0)?(!url?L('Missing Trade filters. Enter a manual price.','Нет фильтров Trade. Введите цену вручную.'):L('Type or paste a listing price, e.g. 2.5 chaos.','Введите или вставьте цену лота, например 2,5 chaos.')):Math.abs(diff)<1e-10?L('About the same cost.','Цены примерно равны.'):(diff>0?L('Crafting saves an average of ','Крафт в среднем дешевле на '):L('Buying saves an average of ','Покупка дешевле в среднем на '))+money(Math.abs(diff))+'.'
 }
 function rates(){
-  $('rates').textContent=quote?'poe.ninja · '+(quote===SNAPSHOT?L('snapshot ','снимок '):L('updated ','обновлено '))+new Date(quote.at).toLocaleString(L('en-US','ru-RU'),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · 1 div ≈ '+num(quote.prices['Divine Orb'])+' ex':L('No prices','Нет курсов')
+  const divisor=quote?.prices['Divine Orb']
+  const cross=divisor&&quote?.prices['Chaos Orb']?' · 1 div ≈ '+num(divisor/quote.prices['Chaos Orb'])+' chaos ≈ '+num(divisor)+' ex':''
+  $('rates').textContent=quote?'poe.ninja · '+(quote===SNAPSHOT?L('snapshot ','снимок '):L('updated ','обновлено '))+new Date(quote.at).toLocaleString(L('en-US','ru-RU'),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+cross:L('No prices','Нет курсов')
 }
 function refresh(){
   if(!host)return openLink('https://poe.ninja/poe2/economy')
@@ -126,20 +168,11 @@ function leagues(list){
 }
 function prices(data){
   if(data.league!==$('league').value)return
-  const p={}
-  for(const d of data.markets){
-    const rate=d.core.primary==='exalted'?1:d.core.rates.exalted
-    if(!rate)continue
-    for(const row of d.lines){
-      const name=d.items.find(x=>x.id===row.id)?.name
-      if(name&&row.primaryValue>0)p[name]=row.primaryValue*rate
-    }
-    p['Divine Orb']=d.core.primary==='divine'?rate:rate/d.core.rates.divine
-  }
-  if(!(p['Divine Orb']>0&&p['Regal Orb']>0))throw Error('Недостаточно данных')
-  p['Exalted Orb']=1
+  const p=Money.exchange(data.markets)
+  if(!(p['Regal Orb']>0))throw Error('Missing currency market')
   quote={league:data.league,at:data.at,prices:p}
-  rates();recalc();if($('bench').open)renderLibrary()
+  syncCurrency();rates();recalc();if($('bench').open)renderLibrary()
+  if(currency!==preferred)notify(L('Exchange rate unavailable. Showing ex.','Курс недоступен. Расчёт в ex.'))
 }
 $('import').onclick=()=>paste()
 $('apply').onclick=()=>loadItem($('raw').value)
@@ -152,6 +185,16 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.finder'))$('m
 document.addEventListener('paste',e=>{
   if(document.querySelector('dialog[open]'))return
   const raw=e.clipboardData.getData('text')
+  if(e.target===$('ask')){
+    const offer=Money.listing(raw)
+    if(offer){
+      e.preventDefault()
+      $('ask').value=offer.amount
+      $('unit').value=offer.unit
+      compare()
+      return
+    }
+  }
   if(/(rarity|редкость):/i.test(raw)){e.preventDefault();loadItem(raw)}
 })
 document.addEventListener('keydown',e=>{
@@ -163,14 +206,14 @@ document.addEventListener('keydown',e=>{
 $('clear').onclick=()=>{goals=[];drawGoals()}
 $('costMode').onclick=()=>{mode='cost';recalc()}
 $('chanceMode').onclick=()=>{mode='chance';recalc()}
-$('cost').oninput=()=>recalc()
+$('cost').oninput=e=>{replacementEx=e.target.value===''?null:toEx(Number(e.target.value));recalc()}
 $('ask').oninput=$('unit').onchange=compare
-$('trade').onclick=()=>{if(url)host?send('trade',revision+'|'+url):openLink(url)}
+$('trade').onclick=()=>{if(url)openLink(url)}
 $('sim').onclick=()=>openLink('https://poe2craft.com/simulator')
 $('db').onclick=()=>openLink('https://poe2db.tw/'+L('us','ru')+'/'+item.key)
 $('ninja').onclick=()=>openLink('https://poe.ninja/poe2/economy')
 $('refresh').onclick=refresh
-$('league').onchange=()=>{quote=$('league').value===SNAPSHOT.league?SNAPSHOT:null;recalc(true);refresh()}
+$('league').onchange=()=>{quote=$('league').value===SNAPSHOT.league?SNAPSHOT:null;replacementEx=example?1:null;syncCurrency();recalc(true);refresh()}
 $('minimize').onclick=()=>send('min')
 $('exit').onclick=()=>send('exit')
 $('drag').onmousedown=e=>{if(e.button===0)send('drag')}
@@ -180,14 +223,13 @@ if(host)host.addEventListener('message',e=>{
   if(d.error){rates();notify(d.error)}
   if(d.leagues)leagues(d.leagues.map(x=>x.id))
   if(d.markets)try{prices(d)}catch{rates();notify(L('Could not read prices.','Не удалось разобрать котировки.'))}
-  if(d.offer&&d.revision===revision){$('ask').value=d.offer;$('unit').value=d.unit;compare()}
 })
 else document.querySelectorAll('.native').forEach(el=>el.hidden=true)
 $('language').onclick=()=>{
-  const listing=$('ask').value
+  const listing=$('ask').value,unit=$('unit').value
   globalThis.language=L('ru','en')
   localStorage.setItem('language',language)
-  translate();rates();showItem();$('ask').value=listing;compare()
+  translate();syncCurrency();rates();showItem();$('ask').value=listing;$('unit').value=unit;compare()
 }
-leagues([]);rates();loadItem(demo,true)
+leagues([]);syncCurrency();rates();loadItem(demo,true)
 if(host){send('ready');refresh()}

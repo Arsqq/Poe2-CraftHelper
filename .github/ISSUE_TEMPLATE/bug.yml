@@ -19,4 +19,4 @@ body:
     id: system
     attributes:
       label: Overlay version, Windows version, client language and league
-      placeholder: 0.2.0-alpha.2, Windows 11, EN, Standard
+      placeholder: 0.2.1-alpha.3, Windows 11, EN, Standard

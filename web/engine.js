@@ -87,7 +87,7 @@ globalThis.Craft=(()=>{
     const {level,pool,explicit}=item
     const done=[],todo=[]
     if(!goals.length)fail(L('Choose at least one modifier.','Выберите хотя бы одно свойство.'))
-    if(!Number.isFinite(baseCost)||baseCost<0)fail(L('Replacement cost must be at least 0 ex.','Укажите цену базы от 0 ex.'))
+    if(!Number.isFinite(baseCost)||baseCost<0)fail(L('Replacement cost must be non-negative.','Цена базы не может быть отрицательной.'))
     if(new Set(goals.map(x=>x.g.family)).size!==goals.length)fail(L('Two targets use the same modifier group.','Две цели занимают одну группу свойств.'))
     for(const goal of goals){
       const {g,min}=goal

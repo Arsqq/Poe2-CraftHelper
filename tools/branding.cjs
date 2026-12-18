@@ -1,6 +1,4 @@
 const {chromium}=require('playwright')
-const {resolve}=require('node:path')
-const {pathToFileURL}=require('node:url')
 const fs=require('node:fs')
 
 async function render(){
@@ -13,8 +11,9 @@ async function render(){
     header.writeUInt16LE(sizes.length,4)
     let offset=header.length
     const frames=[]
-    await page.goto(pathToFileURL(resolve('web/art/Currency/CurrencyAddModToRare.webp')).href)
-    await page.evaluate(()=>{document.body.style='margin:0;background:transparent';document.querySelector('img').style='width:100%;height:100%;object-fit:contain;display:block'})
+    const source=fs.readFileSync('tools/forge-hammer.png').toString('base64')
+    await page.setContent('<style>body{margin:0}img{display:block;width:100vw;height:100vh;object-fit:contain}</style><img src="data:image/png;base64,'+source+'">')
+    await page.evaluate(()=>document.images[0].decode())
     for(const [i,size] of sizes.entries()){
       await page.setViewportSize({width:size,height:size})
       const png=await page.screenshot({omitBackground:true})
@@ -27,6 +26,7 @@ async function render(){
       offset+=png.length
       frames.push(png)
     }
+    fs.writeFileSync('web/logo.png',frames.at(-1))
     fs.writeFileSync('app.ico',Buffer.concat([header,...frames]))
   }finally{await browser.close()}
 }

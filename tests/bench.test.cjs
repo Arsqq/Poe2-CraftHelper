@@ -84,3 +84,28 @@ test('Omen of Whittling and Omen of Light filter removal candidates',()=>{
   const y=Bench.estimate(s,'Orb of Annulment','Omen of Light')
   assert.equal(y.rows.length,1);near(y.rows[0].p,1)
 })
+require('../web/money')
+test('budget conversion uses the market primary currency and correct cross rates',()=>{
+  const items=[{id:'regal',name:'Regal Orb'}],lines=[{id:'regal',primaryValue:0.02}]
+  const p=Money.exchange([{items,lines,core:{primary:'divine',rates:{exalted:200,chaos:25}}}])
+  near(p['Regal Orb'],4)
+  near(Money.convert(2,'div','chaos',p),50)
+  near(Money.convert(8,'ex','chaos',p),1)
+  near(Money.convert(1,'chaos','ex',p),8)
+  const c=Money.exchange([{items,lines,core:{primary:'chaos',rates:{exalted:8,divine:0.04}}}])
+  near(c['Divine Orb'],200)
+  near(c['Chaos Orb'],8)
+  assert.ok(Number.isNaN(Money.convert(1,'div','ex',{'Divine Orb':0})))
+  assert.notEqual(Money.format(0.00000001,'en-US'),'0')
+})
+test('only explicit positive listing prices are recognized',()=>{
+  assert.deepEqual(Money.listing('2,5 Divine Orb'),{amount:2.5,unit:'div'})
+  assert.deepEqual(Money.listing('12 chaos'),{amount:12,unit:'chaos'})
+  assert.deepEqual(Money.listing('3 Сферы возвышения'),{amount:3,unit:'ex'})
+  for(const s of ['0 div','-3 chaos','999','1 mirror','8 ex 2 div','price 1 div'])assert.equal(Money.listing(s),null)
+})
+test('Trade is a browser link without page extraction',()=>{
+  assert.match(Craft.market(magic,[life,cold],'Standard'),/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\?q=/)
+  assert.doesNotMatch(fs.readFileSync('Overlay.cs','utf8'),/read-offer|core\.Navigate\(url\)|Clipboard\.GetText\([\s\S]*Clipboard\.GetText\(/)
+  assert.ok(!fs.existsSync('read-offer.js'))
+})

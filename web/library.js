@@ -8,7 +8,7 @@ function option(value,text,selected){
 }
 function linePrice(n){
   const v=priceTable()[n]
-  return v?num(v)+' ex':'—'
+  return v?money(v):'—'
 }
 function selectMaterial(name){
   material=name;modifierOmen='';replacement=0
@@ -35,7 +35,7 @@ function renderList(){
     return (!category||v.category===category)&&q.every(w=>Craft.lower([n,v.ru,v.category,v.effect,v.desc].join(' ')).includes(w))
   })
   matches.sort((a,b)=>Number(!Craft.lower(nameOf(a)+' '+a).includes(q.join(' ')))-Number(!Craft.lower(nameOf(b)+' '+b).includes(q.join(' ')))||nameOf(a).localeCompare(nameOf(b),language))
-  $('results').innerHTML=matches.map(n=>'<button data-name="'+html(n)+'" class="'+(n===material?'selected':'')+'">'+artName(n).replace('<img','<img loading="lazy"')+'<span>'+html(nameOf(n))+'</span><small>'+(p[n]?num(p[n]):'—')+'</small></button>').join('')||'<small>'+L('No items found','Ничего не найдено')+'</small>'
+  $('results').innerHTML=matches.map(n=>'<button data-name="'+html(n)+'" class="'+(n===material?'selected':'')+'">'+artName(n).replace('<img','<img loading="lazy"')+'<span>'+html(nameOf(n))+'</span><small>'+(p[n]?money(p[n]):'—')+'</small></button>').join('')||'<small>'+L('No items found','Ничего не найдено')+'</small>'
 }
 function renderLibrary(){
   renderList()
@@ -45,7 +45,7 @@ function renderLibrary(){
   $('effect').textContent=L(v.effect,v.desc||v.effect)||L('See PoE2DB for this item.','Описание доступно на PoE2DB.')
   const omens=Bench.omens(material)
   const old=$('focusPool')?.value
-  const unit=()=>priceTable()[material]?Number(priceTable()[material].toPrecision(5)):''
+  const unit=()=>priceTable()[material]?inputAmount(priceTable()[material]):''
   const related=material.startsWith('Omen of ')?stock.filter(k=>Bench.omens(k).includes(material)):[]
   $('controls').innerHTML=(omens.length?'<select id="omen">'+option('',L('No Omen','Без предзнаменования'),modifierOmen)+omens.map(n=>option(n,nameOf(n),modifierOmen)).join('')+'</select>':'')+
     (related.length?'<select id="related">'+option('',L('Pair with currency…','Выберите валюту…'),'')+related.map(n=>option(n,nameOf(n))).join('')+'</select>':'')+
@@ -55,11 +55,11 @@ function renderLibrary(){
   if($('related'))$('related').onchange=e=>{if(e.target.value){modifierOmen=material;material=e.target.value;renderLibrary()}}
   if($('replace'))$('replace').onchange=e=>{replacement=+e.target.value;showOutcomes()}
   $('focusPool').onchange=showOutcomes
-  $('budget').innerHTML='<label>'+L('Unit price','Цена за шт.')+' <input type="number" step="any" min="0" id="manual" placeholder="—" value="'+(unit())+'"> ex</label><span id="pair"></span><button class="gold" id="addCost">'+L('+ Budget','+ В смету')+'</button>'
+  $('budget').innerHTML='<label>'+L('Unit price','Цена за шт.')+' <input type="number" step="any" min="0" id="manual" placeholder="—" value="'+(unit())+'"> '+currency+'</label><span id="pair"></span><button class="gold" id="addCost">'+L('+ Budget','+ В смету')+'</button>'
   $('manual').onchange=e=>{
     const manual=overrides[$('league').value]??={}
     const n=Number(e.target.value)
-    if(n>0&&Number.isFinite(n))manual[material]=n
+    if(n>0&&Number.isFinite(n))manual[material]=toEx(n)
     else delete manual[material]
     e.target.value=unit()
     recalc();renderList();renderBasket()
@@ -96,7 +96,7 @@ function renderBasket(){
     if(prices[n])cost+=prices[n]*count
     else missing+=count
     return '<button data-remove="'+html(n)+'" title="'+html(nameOf(n))+'">'+artName(n)+' '+count+' ×</button>'
-  }).join('')+'</div><div>'+L('Separate budget','Отдельная смета')+' · <strong>'+num(cost)+' ex</strong>'+(missing?' + '+missing+' '+L('unpriced','без цены'):'')+'</div><button id="empty">'+L('Clear','Очистить')+'</button>'
+  }).join('')+'</div><div>'+L('Separate budget','Отдельная смета')+' · <strong>'+money(cost)+'</strong>'+(missing?' + '+missing+' '+L('unpriced','без цены'):'')+'</div><button id="empty">'+L('Clear','Очистить')+'</button>'
   $('empty').onclick=()=>{basket.clear();renderBasket()}
 }
 $('library').onclick=showBench

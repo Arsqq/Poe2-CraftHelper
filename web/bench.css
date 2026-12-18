@@ -38,3 +38,17 @@ header #library{width:auto;padding:0 12px;color:var(--gold);border-color:#765a3d
 .chips{display:flex;gap:5px;flex:1;overflow-x:auto}
 .chips button{padding:4px;white-space:nowrap;background:#131318}
 @media(max-width:860px){header{gap:4px;padding:0 10px}#league{max-width:165px}.step{gap:7px}}
+.currencyRow{margin:-3px 0 -4px;font-size:13px;color:var(--dim)}
+.currencySwitch{display:flex;gap:3px;background:#100f14;padding:3px;border-radius:9px;border:1px solid var(--line)}
+.currencySwitch button{display:flex;align-items:center;gap:6px;color:#c3b9b1;padding:3px 10px;font-size:13px;line-height:1;text-transform:lowercase}
+.currencySwitch .orb{width:24px;height:24px}
+.currencySwitch [aria-pressed=true]{color:var(--gold);background:#41332c;border-color:#785136}
+.currencySwitch button:hover{color:var(--gold)}
+#bench form .currencySwitch button{width:auto;height:auto}
+#results button small,.odds small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cash input{width:92px}
+#bench input[type=number]{width:104px}
+.metrics b{font-variant-numeric:tabular-nums}
+.metrics b.long{font-size:clamp(15px,1.9vw,20px)}
+@media(max-width:890px){.currencySwitch button{padding:3px 7px}.currencySwitch .orb{width:21px;height:21px}.metrics b{font-size:19px}.metrics b em{font-size:12px}.cash input{width:79px}#bench form{gap:6px}}
+@media(max-width:680px){#benchBase{display:none}.currencyRow{flex-wrap:wrap}}

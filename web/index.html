@@ -2,14 +2,14 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css">
-<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
+<link rel="icon" href="logo.png"><title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css">
+<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="money.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
 </head><body>
 <div class="shell">
 <header>
-<img width="35" alt="" src="art/Currency/CurrencyAddModToRare.webp">
+<img width="35" alt="" src="logo.png">
 <h1>Poe2 <strong>CraftHelper</strong></h1>
-<span class="spacer" id="drag"><span class="native">Захват в игре <kbd>Ctrl Q</kbd></span></span>
+<span class="spacer" id="drag"><span class="native" title="Один Ctrl+C заменит содержимое буфера. Оверлей один раз прочитает новое описание.">Копировать <kbd>Ctrl Q</kbd></span></span>
 <button id="library" class="small">Workbench</button><button id="language" title="Language / Язык">EN</button>
 <select id="league" aria-label="Лига"></select><button id="refresh" title="Обновить курсы poe.ninja">↻</button>
 <button id="help" title="Как пользоваться">?</button><button class="native" id="minimize" title="Свернуть">−</button><button class="native" id="exit" title="Закрыть">×</button>
@@ -27,13 +27,14 @@
 <div class="finder"><span>⌕</span><input id="find" placeholder="Здоровье, огонь, speed…" autocomplete="off" aria-label="Поиск модов"><button id="browse" title="Все свойства">＋</button>
 <div id="menu" hidden></div></div>
 <div id="goals"></div>
-<div class="row replacement"><label for="cost">Цена замены базы <small>за такую же вещь при неудаче</small></label><div class="cash"><input id="cost" type="number" min="0" step="any" placeholder="0"><b>ex</b></div></div>
+<div class="row replacement"><label for="cost">Цена замены базы <small>за такую же вещь при неудаче</small></label><div class="cash"><input id="cost" type="number" min="0" step="any" placeholder="0"><b id="costUnit"></b></div></div>
 </section>
 <section class="right">
 <div class="row"><h2>План крафта</h2><div class="switch"><button id="costMode">Дешевле</button><button id="chanceMode">Выше шанс</button></div></div>
+<div class="row currencyRow"><span id="budgetLabel"></span><div class="currencySwitch" id="budgetCurrency" role="group" aria-labelledby="budgetLabel"></div></div>
 <div id="plan" aria-live="polite"></div>
 <article class="market"><div class="row"><h3>Крафт или покупка?</h3><button id="trade">Сравнить на Trade ↗</button></div>
-<div class="row offer"><span>Цена готовой вещи</span><div class="cash"><input aria-label="Цена готовой вещи" id="ask" type="number" min="0" step="any" placeholder="—"><select aria-label="Валюта" id="unit"><option>ex</option><option>div</option></select></div></div>
+<div class="row offer"><span>Цена готовой вещи</span><div class="cash"><input aria-label="Цена готовой вещи" id="ask" type="number" min="0" step="any" placeholder="—"><select aria-label="Валюта" id="unit"><option>div</option><option>chaos</option><option>ex</option></select></div></div>
 <div id="comparison"></div></article>
 </section>
 </main>
@@ -44,14 +45,14 @@
 <textarea id="raw" spellcheck="false" placeholder="Редкость: …"></textarea><p id="error"></p>
 <div class="row"><button id="example">Загрузить пример</button><button class="gold" id="apply">Разобрать предмет</button></div></dialog>
 <dialog id="guide"><form method="dialog"><div class="row"><h2>Как пользоваться</h2><button>×</button></div></form>
-<p>В Windows наведите курсор на вещь в окне PoE 2 и нажмите <kbd>Ctrl Q</kbd>. Оверлей один раз отправит Ctrl+C и прочитает новое описание из буфера. Esc сворачивает окно. Для ручного ввода нажмите «Вставить текст».</p>
+<p>В Windows наведите курсор на вещь в окне PoE 2 и нажмите <kbd>Ctrl Q</kbd>. Одна команда Ctrl+C заменит содержимое буфера. Оверлей прочитает новое описание один раз. Esc сворачивает окно. Для ручного ввода нажмите «Вставить текст».</p>
 <p>Добавьте явные свойства и укажите минимальные значения. Цвет и буква рядом с целью показывают тип свойства. Редкая вещь вмещает три префикса и три суффикса. Собственные свойства базы в цели не входят.</p>
 <p>Сравниваем порядки добавления нужных свойств обычными сферами и однозначными эссенциями. «Дешевле» минимизирует средний расход, «Выше шанс» выбирает наиболее вероятный проход. При промахе остановитесь и пересчитайте результат на новой вещи. Шанс не учитывает спасение неудачных попыток.</p>
 <p>Расчёты приблизительные. Используются веса PoE2DB и равномерные целые значения. Особые базы, катализаторы, метакрафт, знамения, замена модов и сложные составные свойства могут потребовать отдельного расчёта. Нажмите PoE2Craft для проверки в симуляторе.</p>
-<p>Trade ищет по выбранной базе и явным целям. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю.</p>
+<p>Trade откроет поиск в браузере. Оверлей не читает страницу. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю. Выберите div, chaos или ex над расчётом либо в Мастерской. Введите или вставьте цену лота в валюте продавца.</p>
 <small>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</small></dialog>
 <dialog id="bench">
-<form method="dialog" class="row"><h2 id="benchTitle">Workbench</h2><span id="benchBase"></span><button aria-label="Close">×</button></form>
+<form method="dialog" class="row"><h2 id="benchTitle">Workbench</h2><span id="benchBase"></span><div id="benchCurrency" class="currencySwitch" role="group"></div><button aria-label="Close">×</button></form>
 <div class="benchGrid">
 <div class="inventory">
 <input id="search" autocomplete="off" placeholder="Search consumables">

@@ -10,7 +10,7 @@ if (!(Test-Path "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll")) {
 }
 if(Test-Path 'dist'){Move-Item -LiteralPath 'dist' -Destination (Join-Path '.deps' ('build-'+[guid]::NewGuid().ToString()))}
 New-Item -ItemType Directory -Force dist | Out-Null
-Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll","$wv\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$wv\runtimes\win-x64\native\WebView2Loader.dll",read-offer.js dist -Force
+Copy-Item "$wv\lib\net462\Microsoft.Web.WebView2.Core.dll","$wv\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$wv\runtimes\win-x64\native\WebView2Loader.dll" dist -Force
 Copy-Item "$wv\LICENSE.txt" dist\WebView2-LICENSE.txt
 Copy-Item "$wv\NOTICE.txt" dist\WebView2-NOTICE.txt
 Copy-Item licenses dist -Recurse -Force

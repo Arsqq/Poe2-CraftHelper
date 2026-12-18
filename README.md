@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/art/Currency/CurrencyAddModToRare.webp" width="84" alt="Exalted Orb">
+  <img src="web/logo.png" width="96" alt="CraftHelper forge hammer">
 </p>
 
 <h1 align="center">Poe2 CraftHelper</h1>
@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.0-alpha.2"><img src="https://img.shields.io/badge/Release-0.2.0%20alpha%202-c98c43?style=for-the-badge" alt="Release notes"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.1-alpha.3/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.1-alpha.3"><img src="https://img.shields.io/badge/Release-0.2.1%20alpha%203-c98c43?style=for-the-badge" alt="Release notes"></a>
   <a href="https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose"><img src="https://img.shields.io/badge/GitHub-Report%20a%20bug-6654ab?style=for-the-badge&amp;logo=github" alt="Report a bug"></a>
 </p>
 
 <p align="center">
-  <sub>Windows 10 / 11 · Portable · English by default · <a href="docs/ru.md">Русский</a> · <a href="docs/guide.md">How odds work</a></sub>
+  <sub>Windows 10 / 11 · Portable · English by default · <a href="#safe-to-use">Safe to use?</a> · <a href="docs/ru.md">Русский</a> · <a href="docs/guide.md">How odds work</a></sub>
 </p>
 
 <p align="center">
@@ -35,8 +35,8 @@
 
 ## Get started
 
-1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.0-alpha.2/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.0-alpha.2).
-2. Select your league. Use windowed or borderless mode in Path of Exile 2.
+1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.1-alpha.3/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.1-alpha.3).
+2. Select your league and budget currency. Use windowed or borderless mode in Path of Exile 2.
 3. Hover an item and press <kbd>Ctrl</kbd> + <kbd>Q</kbd>, or paste its English or Russian description with <kbd>Ctrl</kbd> + <kbd>V</kbd>.
 4. Search for `Life 80` and `Cold Resistance 30`. Enter the cost of replacing your starting item after a miss.
 5. Switch between **Lowest cost** and **Best odds**. Stop on a miss and import the new result to check the remaining slots.
@@ -52,6 +52,10 @@ Use <kbd>Esc</kbd> to minimize. Drag the middle of the title bar to move the ove
 - When a Rare item needs one more target, compare Chaos Orb replacements and priced Forgemarks, including the risk of losing a required modifier.
 - Inspect each roll and the average cost of starting over. A 100% step can still follow a risky first step.
 
+**Budget currency**
+
+Select **div** (Divine Orb, default), **chaos** (Chaos Orb) or **ex** (Exalted Orb). The plan and Workbench share this preference. Changing units converts the estimates, replacement cost and materials without changing your route. Missing rates disable the affected option. If your preferred rate is unavailable, the app temporarily shows ex.
+
 **Workbench**
 
 - Search 645 entries, including 45 distinct Omens, 82 Essences, Catalysts, Runes, Idols and Soul Cores. Item names, effects and icons come from game data.
@@ -60,18 +64,28 @@ Use <kbd>Esc</kbd> to minimize. Drag the middle of the title bar to move the ove
 
 **Craft or buy?**
 
-Select **Compare on Trade** to open the official search for the base and your explicit targets. Check the filters and enter the listing price in ex or div. Reading the first listing inside WebView2 is experimental and may be blocked by a site challenge.
+Select **Compare on Trade** to open a prefilled search in your browser. Check the league, base and modifiers. Type a price or paste a value like `2.5 Divine Orbs` into **Listing price**. Keep the seller’s currency selected. The comparison shows the average saving in your budget currency.
 
 > [!IMPORTANT]
 > Alpha software. The catalog is broader than automatic planning. Some entries are reference only. Conditional percentages describe the displayed pool, not the chance of entering it. Legacy entries may be unavailable in the current league. [Model and limitations](docs/guide.md)
 
 ## Example
 
-A Magic Ruby Ring has one Suffix. With a Greater Orb of Augmentation, the eligible Prefix weight in this example is 30,500. Tiers meeting the Life target contribute 2,000, so the first step has a **6.56%** chance. Greater Essence of Thawing then guarantees at least 31% Cold Resistance. With the example prices and a 1 ex replacement item, that works out to **28.79 ex on average**. Your league prices may differ.
+A Magic Ruby Ring has one Suffix. With a Greater Orb of Augmentation, the eligible Prefix weight in this example is 30,500. Tiers meeting the Life target contribute 2,000, so the first step has a **6.56%** chance. Greater Essence of Thawing then guarantees at least 31% Cold Resistance. With the example prices and a 1 ex replacement item, that works out to **0.112 div on average** (about 2.26 chaos or 28.79 ex). Your league prices may differ.
 
-## Privacy and game interaction
+## Safe to use?
 
-The overlay reads the clipboard on manual capture and replaces its previous contents through Ctrl+C. It does not read game memory or apply crafting currency. Item parsing and odds run locally. Currency prices come from poe.ninja. Trade receives your league, base and selected filters when you open a search. Review [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
+CraftHelper runs separately from Path of Exile 2. Here is what **0.2.1 Alpha 3** does under [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
+
+- **One key press, one copy.** With the game in focus, <kbd>Ctrl</kbd> + <kbd>Q</kbd> sends one <kbd>Ctrl</kbd> + <kbd>C</kbd>. This replaces your clipboard. If the contents change and the game stays in focus, CraftHelper reads the new text once. You can also paste manually. There is no background clipboard monitoring.
+- **No automatic gameplay.** CraftHelper never spends currency, clicks items, types chat commands or completes trades. It checks the foreground process name to enable the shortcut. It does not read or write game memory, inject code, inspect game traffic, open game files or logs, or capture the screen.
+- **Local calculations.** Parsing and probability calculations run on your PC. The app requests leagues and prices from poe.ninja, without sending your item text. It stores your language and budget currency locally.
+- **Trade opens in your browser.** Only clicking **Compare on Trade** sends the league, base and search filters to the official website. CraftHelper does not read the results, handle login cookies or call internal Trade APIs. You supply the price. Other external links also open on request.
+
+> [!WARNING]
+> **Upgrade from older builds.** Alpha 3 removes the embedded Trade page and first-listing reader. Avoid that feature in previous versions. Section 7(f) of [GGG’s Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) restricts website data extraction without prior written approval.
+
+GGG has not endorsed this project. No tool can guarantee account safety. We have no confirmation of redistribution rights for the game artwork and tables sourced via PoE2DB. See sections 4, 6 and 7(a) of the [Terms of Use](https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy) and GGG’s [data exports](https://www.pathofexile.com/developer/docs/data).
 
 ## Development and credits
 

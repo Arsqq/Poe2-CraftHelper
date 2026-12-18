@@ -34,12 +34,14 @@ For one outstanding Rare target, the planner can also consider Chaos Orbs and pr
 | Corruption | Percentages for a Vaal Orb are conditional on a corruption implicit. Other branches include irreversible outcomes. |
 | Other materials | Item description, price when available and manual budget. An absent percentage does not mean zero. |
 
-The pool selector also lists base-specific reference data, including tiers that may be locked on the current item. Workbench prices are per unit in Exalted Orbs. Adding a currency to the manual budget does not change item state or the automatic route.
+The pool selector also lists base-specific reference data, including tiers that may be locked on the current item. Workbench prices are per unit in the selected budget currency. Adding a currency to the manual budget does not change item state or the automatic route.
 
 ## Limits
 
 The included snapshot covers 52 equipment groups. Targets require a positive integer explicit value. Compound lines, catalyst magnitudes, special bases and some altered or already crafted items may not parse or may need a manual check. Unique, corrupted and unidentified input is excluded from automatic planning. Unknown lines stop parsing. Try an advanced copy with Ctrl+Alt+C.
 
-The snapshot is league-specific. Live data is cached in memory for 45 minutes. Some items in the game tables have no current price or drop source. A manually entered unit price overrides a league quotation for the session. Inspect the trade query before buying. The embedded site uses a separate WebView2 profile under `%LOCALAPPDATA%\Poe2CraftHelper\Trade`.
+The snapshot is league-specific. Live data is cached in memory for 45 minutes. Some items in the game tables have no current price or drop source. A manually entered unit price overrides a league quotation for the session. The budget defaults to Divine Orbs. Switch between div, chaos and ex in either view. Conversions use the selected league’s poe.ninja rates. Prices and calculations use unrounded Exalted Orb equivalents internally. The listing keeps its own currency. Changing the budget currency alone does not change odds or the chosen route.
+
+Inspect the Trade search in your browser. Type or paste the listing price into the overlay. Alpha 3 no longer loads Trade in WebView2 or reads listings. If you used Trade in a previous version, its old browser profile may remain under `%LOCALAPPDATA%\Poe2CraftHelper\Trade`. This build does not use it.
 
 Sources include [PoE2DB crafting](https://poe2db.tw/us/Crafting), [Omens](https://poe2db.tw/us/Omen), [Forgemarks](https://poe2db.tw/us/Forgemarks), [Bloodmarks](https://poe2db.tw/us/Bloodmarks) and [PoE2Craft’s Well of Souls guide](https://poe2craft.com/guides/abyss-well-of-souls).

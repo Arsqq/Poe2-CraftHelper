@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Reflection.AssemblyProduct("Poe2 CraftHelper")]
 [assembly: System.Reflection.AssemblyTitle("Poe2 CraftHelper")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.2")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0-alpha.2")]
+[assembly: System.Reflection.AssemblyVersion("0.2.1.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.1-alpha.3")]
 
 class Overlay : Form {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
@@ -45,7 +45,6 @@ class Overlay : Form {
     string T(string en,string ru){return russian?ru:en;}
     readonly bool smoke;
     readonly bool onlineTest;
-    Form shop;
     public Overlay(bool test,bool online) {
         smoke=test;
         onlineTest=online;
@@ -137,7 +136,7 @@ class Overlay : Form {
     async Task<object> Get(string path){
         using(var client=new WebClient()){
             client.Encoding=Encoding.UTF8;
-            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.2.0-alpha.2 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
+            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.2.1-alpha.3 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
             var task=client.DownloadStringTaskAsync(new Uri(economy+path));
             if(await Task.WhenAny(task,Task.Delay(12000))!=task){client.CancelAsync();throw new TimeoutException();}
             return json.DeserializeObject(await task);
@@ -183,7 +182,7 @@ class Overlay : Form {
                     await Markets(fields[1]);
                     if(onlineTest){
                         await Task.Delay(400);
-                        var ok=await ui.CoreWebView2.ExecuteScriptAsync("quote!==SNAPSHOT && plan.steps.length>0");
+                        var ok=await ui.CoreWebView2.ExecuteScriptAsync("quote!==SNAPSHOT && plan.steps.length>0 && ['div','chaos'].every(unit=>Money.rate(quote.prices,unit)>0)");
                         Environment.Exit(ok=="true"?0:6);
                     }
                     break;
@@ -192,52 +191,12 @@ class Overlay : Form {
                 case "drag":ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);break;
                 case "open":
                     var u=new Uri(fields[1]);
-                    if(u.Scheme=="https"&&(u.Host=="poe2db.tw"||u.Host=="poe.ninja"||u.Host=="poe2craft.com"))
+                    if(u.Scheme=="https"&&(u.Host=="poe2db.tw"||u.Host=="poe.ninja"||u.Host=="poe2craft.com"||
+                        u.AbsoluteUri.StartsWith("https://www.pathofexile.com/trade2/search/poe2/",StringComparison.Ordinal)))
                         Process.Start(new ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true});
-                    break;
-                case "trade":
-                    if(fields.Length==3&&fields[2].StartsWith("https://www.pathofexile.com/trade2/search/poe2/",StringComparison.Ordinal))
-                        await Trade(fields[2],int.Parse(fields[1]));
                     break;
             }
         }catch{if(onlineTest)Environment.Exit(7);Post(new {error=T("Source unavailable. Check your connection and league.","Не удалось открыть источник. Проверьте подключение и выбранную лигу.")});}
-    }
-    async Task Trade(string url,int revision){
-        if(shop!=null&&!shop.IsDisposed)shop.Close();
-        var window=shop=new Form{Text="Poe2 CraftHelper  ·  Trade",Width=1100,Height=760,StartPosition=FormStartPosition.CenterParent,BackColor=BackColor};
-        var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=48,Padding=new Padding(5)};
-        var read=new Button{Text=T("Compare first listing","Сравнить первый лот"),AutoSize=true,Enabled=false,Height=32,BackColor=Color.Wheat};
-        var browser=new Button{Text=T("Open in browser","Открыть в браузере"),AutoSize=true,Height=32,BackColor=Color.WhiteSmoke};
-        var info=new Label{Text=T("Check the filters and wait for the results to load.","Сначала убедитесь, что фильтры верны и результаты загрузились."),AutoSize=true,ForeColor=Color.White,Padding=new Padding(5,9,0,0)};
-        bar.Controls.AddRange(new Control[]{read,browser,info});
-        var view=new WebView2{Dock=DockStyle.Fill};
-        window.Controls.Add(view);window.Controls.Add(bar);
-        browser.Click+=delegate{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});};
-        window.Show(this);
-        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(profile,"Trade"));
-        if(window.IsDisposed)return;
-        await view.EnsureCoreWebView2Async(env);
-        if(window.IsDisposed)return;
-        var core=view.CoreWebView2;
-        core.Settings.IsWebMessageEnabled=false;
-        core.Settings.AreHostObjectsAllowed=false;
-        core.NewWindowRequested+=(s,e)=>e.Handled=true;
-        core.NavigationStarting+=(s,e)=>{
-            var target=new Uri(e.Uri);
-            e.Cancel=target.Scheme!="https"||target.Host!="www.pathofexile.com";
-            read.Enabled=false;
-        };
-        core.NavigationCompleted+=(s,e)=>read.Enabled=e.IsSuccess&&core.Source.StartsWith("https://www.pathofexile.com/trade2/search/poe2/");
-        read.Click+=async delegate{
-            try {
-                var response=await core.ExecuteScriptAsync(File.ReadAllText(Path.Combine(root,"read-offer.js")));
-                var values=json.Deserialize<string[]>(response);
-                if(values==null||values.Length!=2)throw new FormatException();
-                Post(new {revision,offer=values[0],unit=values[1]});
-                window.Close();Activate();
-            }catch{info.Text=T("Price not found. Enter it in the main window.","Цена не найдена. Укажите её вручную в основном окне.");}
-        };
-        core.Navigate(url);
     }
     [STAThread] static void Main(string[] args){
         SetProcessDPIAware();
