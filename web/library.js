@@ -73,7 +73,7 @@ function renderLibrary(){
 function showOutcomes(){
   const k=$('focusPool').value
   const odds=k?{rows:GAME.pools[item.key][k].map(x=>({label:L(x[0],x[1]||x[0]),side:x[3],source:x[6],level:x[2]})),note:L('Reference pool for this base. Includes locked tiers.','Справочный пул базы, включая недоступные тиры.')}:
-    Bench.estimate(item,material,modifierOmen,replacement)
+    Bench.estimate(item,material,modifierOmen,replacement,WellUI.settings().mix)
   $('summary').innerHTML=(modifierOmen?'<div class="omen">'+artName(modifierOmen)+' '+html(nameOf(modifierOmen))+' · '+linePrice(modifierOmen)+'</div>':'')+
     '<div class="'+(odds.warning?'bad':'')+'">'+html(odds.warning||odds.note||'')+'</div>'
   const row=r=>{

@@ -69,7 +69,11 @@ globalThis.Craft=(()=>{
         pretty=joined;matches=hybrid;line+=n-1;break
       }
       const flags=meta+' '+text
-      const desecrated=/desecrated|очерн/i.test(flags)
+      let desecrated=/desecrated|очерн|осквернено бездной/i.test(flags)
+      if(globalThis.Well&&(desecrated||!matches.length)){
+        const marked=Well.targets(key).filter(g=>(!side||g.side===side)&&[g.en,g.ru].some(n=>template(n)===template(pretty)))
+        if(marked.length===1){matches=marked;desecrated=true}
+      }
       if(!matches.length&&globalThis.GAME){
         const pools=GAME.pools[key]
         const special=['desecrated','bloodmark','breach_otherworldly','perfect_essence'].flatMap(k=>pools[k]||[])
@@ -80,7 +84,8 @@ globalThis.Craft=(()=>{
       if(matches.length!==1)fail(L('Unrecognized modifier “'+text+'”. Try Ctrl+Alt+C in the game.','Не могу определить свойство «'+text+'». Для неоднозначных модов попробуйте Ctrl+Alt+C в игре.'))
       const g=matches[0]
       if(explicit.some(m=>conflicts(m.g,g)))fail(L('Repeated modifier group. Copy the advanced item description.','Повтор группы свойств. Нужен подробный текст предмета.'))
-      const values=(pretty.match(/\d+(?:[.,]\d+)?/g)||['1']).map(x=>Number(x.replace(',','.')))
+      let values=(pretty.match(/\d+(?:[.,]\d+)?/g)||['1']).map(x=>Number(x.replace(',','.')))
+      if(g.abyss)values=g.fixed?[1]:g.positions.map(i=>values[i])
       explicit.push({g,text:pretty,desecrated,fractured:/fractured|расколот|bloodforged/i.test(flags),values,value:values[0]})
       side=0;meta=''
     }
@@ -91,7 +96,7 @@ globalThis.Craft=(()=>{
   const hit=(lo,hi,min)=>Math.max(0,hi-Math.max(lo,min)+1)/(hi-lo+1)
   const conflicts=(a,b)=>(a.families||[a.family]).some(f=>(b.families||[b.family]).includes(f))
   const essenceRange=t=>[t[2],t[3],...t.slice(5)]
-  const bounds=(g,level)=>[
+  const bounds=(g,level)=>g.abyss?(level>=g.level?[g.range]:[]):[
     ...g.tiers.filter(t=>t[0]<=level&&t[1]>0).map(t=>t.slice(2)),
     ...[...g.ess,...g.perfect||[]].filter(t=>t[1]<=level).map(essenceRange)
   ]
@@ -153,7 +158,7 @@ globalThis.Craft=(()=>{
     if(goals.some((x,i)=>goals.slice(0,i).some(y=>conflicts(x.g,y.g))))fail(L('Two targets use the same modifier group.','Две цели занимают одну группу свойств.'))
     for(const goal of goals){
       const {g,min}=goal
-      if(!pool.includes(g)||!g.target||!validGoal(goal))fail(L('Enter positive thresholds. Use integers for whole-number stats.','Введите положительные пороги. Для целых свойств нужны целые значения.'))
+      if(!(pool.includes(g)||g.abyss&&explicit.some(m=>meets(m,goal)))||!g.target||!validGoal(goal))fail(L('Enter positive thresholds. Use integers for whole-number stats.','Введите положительные пороги. Для целых свойств нужны целые значения.'))
       const old=explicit.find(x=>conflicts(x.g,g))
       if(old){
         if(!meets(old,goal))fail(L('That modifier group is occupied. Inspect replacement options in the workbench.','Группа уже занята более слабым или другим модом. Добавлением свойств это не исправить.'))

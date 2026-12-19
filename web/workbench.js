@@ -48,7 +48,7 @@ globalThis.Bench=(()=>{
     }
     return choices.map((x,j)=>({...x,p:Math.min(1,chances[j])})).filter(x=>x.p>0)
   }
-  function estimate(item,name,omen='',replace=0){
+  function estimate(item,name,omen='',replace=0,mix=.5){
     const {level,key,explicit,rarity}=item,used=explicit.map(x=>x.g),extra=GAME.pools[key]
     const group=GAME.items[name],side=sideOf(omen)
     const floor=Number(group.effect.match(/Minimum Modifier Level: (\d+)/)?.[1]||0)
@@ -109,11 +109,15 @@ globalThis.Bench=(()=>{
     if(bone.test(name)){
       const type=jewels?'Collarbone':armour?'Rib':'Jawbone'
       if(rarity!==2||!name.endsWith(type)||explicit.some(x=>x.desecrated))return wrong()
-      if(/Putrefaction/.test(omen))return unknown()
+      if(/Putrefaction/.test(omen))return blocked('Replaces all modifiers and corrupts the item. See Desecration for conditional scenarios.','Заменяет все свойства и оскверняет предмет. Условные сценарии в разделе «Десекрейт».')
       const faction=/Sovereign/.test(omen)?'ulaman_mod':/Liege/.test(omen)?'amanamu_mod':/Blackblooded/.test(omen)?'kurgal_mod':''
       if(faction&&(armour||key==='Quivers'))return wrong()
       const breach=name==='Altered Collarbone'
       if(breach&&faction)return unknown()
+      if(!breach){
+        const rows=Well.preview(item,name,omen,mix)
+        return rows.length?{rows,note:L('Estimated chance of seeing each option among three. Abyss share ','Оценка шанса увидеть свойство среди трёх. Доля Бездны ')+Math.round(mix*100)+'%'+(omen===Well.echo?L(' · includes one reroll',' · с одним перебросом'):'')}:unavailable()
+      }
       const eligible=x=>(!side||x[3]===side)&&(!faction||x[5].includes(faction))&&!used.some(g=>g.family===x[4])&&used.filter(g=>g.side===x[3]).length<3
       const list=special(breach?'breach_otherworldly':'desecrated',eligible)
       if(omen==='Omen of Abyssal Echoes'){

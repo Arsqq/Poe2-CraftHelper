@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<link rel="icon" href="logo.png"><title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="forge.css">
-<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="money.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
+<link rel="icon" href="logo.png"><title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="forge.css"><link rel="stylesheet" href="well.css">
+<script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="money.js"></script><script defer src="well.js"></script><script defer src="well-ui.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
 </head><body>
 <div class="shell">
 <header>
@@ -32,6 +32,7 @@
 <section class="right">
 <div class="row"><h2>План крафта</h2><div class="switch"><button id="costMode">Дешевле</button><button id="chanceMode">Выше шанс</button></div></div>
 <div class="row currencyRow"><span id="budgetLabel"></span><div class="currencySwitch" id="budgetCurrency" role="group" aria-labelledby="budgetLabel"></div></div>
+<button id="wellOpen"></button>
 <div id="plan" aria-live="polite"></div>
 <article class="market"><div class="row"><h3>Крафт или покупка?</h3><button id="trade">Сравнить на Trade ↗</button></div>
 <div class="row offer"><span>Цена готовой вещи</span><div class="cash"><input aria-label="Цена готовой вещи" id="ask" type="number" min="0" step="any" placeholder="—"><select aria-label="Валюта" id="unit"><option>div</option><option>chaos</option><option>ex</option></select></div></div>
@@ -47,10 +48,15 @@
 <dialog id="guide"><form method="dialog"><div class="row"><h2>Как пользоваться</h2><button>×</button></div></form>
 <p>В Windows наведите курсор на вещь в окне PoE 2 и нажмите <kbd>Ctrl Q</kbd>. Одна команда Ctrl+C заменит содержимое буфера. Оверлей прочитает новое описание один раз. Esc сворачивает окно. Для ручного ввода нажмите «Вставить текст».</p>
 <p>Выберите тир и уточните минимумы внутри диапазона. T1 — высший тир. Отметьте «Сохранить» у нужных свойств. Цвет и буква рядом с целью показывают тип свойства. Редкая вещь вмещает три префикса и три суффикса. Собственные свойства базы в цели не входят.</p>
-<p>Сравниваются сферы, сущности и предзнаменования. Для Бездны показан шанс сферы после выбора в колодце. Шанс появления самого варианта неизвестен. «Дешевле» минимизирует средний расход, «Выше шанс» выбирает наиболее вероятный проход. При промахе остановитесь и пересчитайте результат на новой вещи. Шанс не учитывает спасение неудачных попыток.</p>
+<p>Сравниваются сферы, сущности и предзнаменования. В разделе «Десекрейт» задайте число циклов, предзнаменования и предполагаемую долю модов Бездны. Шансы колодца оценочные. «Дешевле» минимизирует средний расход, «Выше шанс» выбирает наиболее вероятный проход. При промахе остановитесь и пересчитайте результат на новой вещи. Шанс не учитывает спасение неудачных попыток.</p>
 <p>Расчёты приблизительные. Используются веса PoE2DB и равномерные целые значения. Особые базы, катализаторы, метакрафт, знамения, замена модов и сложные составные свойства могут потребовать отдельного расчёта. Нажмите PoE2Craft для проверки в симуляторе.</p>
 <p>Trade откроет поиск в браузере. Оверлей не читает страницу. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю. Выберите div, chaos или ex над расчётом либо в Мастерской. Введите или вставьте цену лота в валюте продавца. Кнопка «Обновить» проверяет релизы на GitHub.</p>
 <small>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</small></dialog>
+<dialog id="wellDialog">
+<form method="dialog" class="row"><h2 id="wellTitle"></h2><button aria-label="Close">×</button></form>
+<div id="wellControls"></div>
+<div id="wellResults" aria-live="polite"></div>
+</dialog>
 <dialog id="catalog">
 <form method="dialog" class="row"><h2 id="catalogTitle"></h2><button aria-label="Close">×</button></form>
 <div class="row"><input id="modQuery" type="search" autocomplete="off" aria-label="Search"><select id="modSource" aria-label="Source"></select><select id="modSide" aria-label="Type"><option value=""></option><option value="1"></option><option value="2"></option></select></div>

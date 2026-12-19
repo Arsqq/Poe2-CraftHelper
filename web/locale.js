@@ -15,7 +15,7 @@ const guides=[
 'Hover an item in Path of Exile 2 and press Ctrl+Q. One Ctrl+C replaces the clipboard. CraftHelper reads the new description once. Press Esc to minimize or paste item text manually.',
 'Choose a tier and refine the minimum within its range. T1 is the strongest known tier. Keep marks a modifier you need to retain. Rare items can have three Prefixes and three Suffixes. Implicit modifiers do not count toward explicit targets.',
 'Lowest cost minimizes expected spending. Best odds prioritizes success in one pass. Stop on a miss and import the new result. The estimate assumes a fresh equivalent item after each miss.',
-'Compare orbs, Essences and Omens. Desecration shows the slam chance after the indicated Well choice. The chance to see that choice is unknown. Open Workbench for replacement, league mechanics and conditional outcomes. Manual materials have a separate budget. Tier values are assumed uniform.',
+'Compare orbs, Essences and Omens. Open Desecration to set cycles, Omens and the assumed Abyss share. Success through the Well is an estimate. Open Workbench for replacement, league mechanics and conditional outcomes. Manual materials have a separate budget. Tier values are assumed uniform.',
 'Trade opens in your browser. CraftHelper cannot read the page. Check the league, base and filters. The initial item is already owned. Replacement cost defaults to zero. Select div, chaos or ex above the plan or in Workbench. Type or paste listing prices in the seller’s currency. Click Update to check GitHub for a new build.'
 ]
 const bindings=[]

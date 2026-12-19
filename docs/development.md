@@ -5,7 +5,7 @@
 Use Windows x64, PowerShell 7, .NET Framework 4.8 and Node.js 24. From the repository root run
 
 ```powershell
-node --test tests/engine.test.cjs tests/bench.test.cjs
+node --test tests/engine.test.cjs tests/bench.test.cjs tests/well.test.cjs
 ./build.ps1
 ./tests/updates.ps1
 ./dist/Poe2CraftHelper.exe --smoke

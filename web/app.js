@@ -40,7 +40,7 @@ function syncCurrency(){
   }
 }
 const num=n=>n>1e6?n.toExponential(2):n.toLocaleString(L('en-US','ru-RU'),{maximumFractionDigits:n<1?4:2})
-const pct=p=>p===1?'100%':p<.000001?L('<0.0001%','<0,0001%'):num(Math.min(99.99,p*100))+'%'
+const pct=p=>p===1?'100%':p===0?'0%':p<.000001?L('<0.0001%','<0,0001%'):num(Math.min(99.99,p*100))+'%'
 const html=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag=g=>'<span class="side s'+g.side+'" title="'+Craft.typeName(g.side)+'">'+Craft.typeName(g.side)[0]+'</span>'
 let item, goals=[],mode='cost',quote=SNAPSHOT,plan,url,example,toastTimer
@@ -63,9 +63,9 @@ function loadItem(raw,isDemo=false){
   else if(example||item?.key!==parsed.key)goals=[]
   else for(const goal of goals)if(goal.tier&&Craft.ranked(goal.g)[goal.tier-1][0]>parsed.level)goal.tier=0
   example=isDemo
-  $('catalog').close();$('bench').close()
+  $('catalog').close();$('bench').close();$('wellDialog').close()
   item=parsed
-  for(const m of item.explicit)m.keep=!isDemo&&item.rarity===1
+  for(const m of item.explicit)m.keep=!isDemo&&(item.rarity===1||m.desecrated)
   replacementEx=example?1:null
   $('cost').value=inputAmount(replacementEx)
   showItem()
@@ -115,9 +115,9 @@ function menu(){
   const q=$('find').value.replace(/(?:^|\s)[tт]\d+/i,'').replace(/хп/i,'hp')
   const values=(q.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>Number(x.replace(',','.')))
   const words=terms(q.replace(/\d+(?:[.,]\d+)?/g,' '))
-  const list=item.pool.filter(g=>(!tier||Craft.ranked(g)[tier-1]?.[0]<=item.level)&&g.target&&Craft.maxAt(g,item.level)>0&&!selected(g)&&
-    matchesWords(words,g.en,g.ru,aliases[g.family],extraTerms[g.family],Craft.typeName(g.side),...[...g.ess,...g.perfect||[]].flatMap(t=>[t[0],t[4]])))
-  list.sort((a,b)=>a.side-b.side||Number(!a.tiers.length)-Number(!b.tiers.length)||Number(!aliases[a.family])-Number(!aliases[b.family]))
+  const list=[...item.pool,...Well.targets(item.key)].filter(g=>(!tier||Craft.ranked(g)[tier-1]?.[0]<=item.level)&&g.target&&Craft.maxAt(g,item.level)>0&&!selected(g)&&
+    matchesWords(words,g.en,g.ru,g.abyss?'Abyss Desecration Бездна '+g.faction:'',aliases[g.family],extraTerms[g.family],Craft.typeName(g.side),...[...g.ess,...g.perfect||[]].flatMap(t=>[t[0],t[4]])))
+  list.sort((a,b)=>a.side-b.side||Number(!!a.abyss)-Number(!!b.abyss)||Number(!a.tiers.length)-Number(!b.tiers.length)||Number(!aliases[a.family])-Number(!aliases[b.family]))
   $('menu').hidden=false
   $('menu').innerHTML=list.map((g,i)=>{
     const source=g.perfect?.find(t=>t[1]<=item.level)||(!g.tiers.length&&g.ess[0])
@@ -126,7 +126,7 @@ function menu(){
     const isFixed=full.every((x,j)=>x===min[j])
     const title=tier?Craft.formatRange(g[language],Craft.ranked(g)[tier-1].slice(2)):Craft.fill(g[language],isFixed?full:values)
     const group=i&&list[i-1].side===g.side?'':'<div class="group">'+(g.side===1?L('Prefixes','Префиксы'):L('Suffixes','Суффиксы'))+' · '+list.filter(x=>x.side===g.side).length+'</div>'
-    return group+'<button>'+tag(g)+'<span>'+html(title)+(source?'<small>'+artName(source[0])+' '+html(nameOf(source[0]))+'</small>':'')+'</span><small>'+(isFixed?'':L('max ','до ')+full.join(' / '))+'</small></button>'
+    return group+'<button>'+tag(g)+'<span>'+html(title)+(g.abyss?'<small>Abyss · '+g.faction+'</small>':source?'<small>'+artName(source[0])+' '+html(nameOf(source[0]))+'</small>':'')+'</span><small>'+(isFixed?'':L('max ','до ')+full.join(' / '))+'</small></button>'
   }).join('')||L('<small>No matching targets. Open All mods for other sources.</small>','<small>Нет совпадений. Откройте «Все моды», чтобы проверить другие источники.</small>')
   $('menu').scrollTop=0
   const available=$('find').closest('section').getBoundingClientRect().bottom-$('find').getBoundingClientRect().bottom
@@ -155,11 +155,11 @@ function catalogRows(){
   for(const [k,v] of Object.entries(sources)){
     if(source&&source!==k)continue
     const title=sourceTitle(k,v)
-    const rows=v.rows.filter(([s,l,en,ru,w,name,i])=>(!side||s===side)&&matchesWords(words,title,en,ru,name,l,extraTerms[item.pool[i]?.family]))
+    const rows=v.rows.map((r,j)=>k==='desecrated'?[...r.slice(0,6),-2-j]:r).filter(([s,l,en,ru,w,name,i])=>(!side||s===side)&&matchesWords(words,title,en,ru,name,l,extraTerms[item.pool[i]?.family]))
     if(!rows.length)continue
     count+=rows.length
     const content=rows.sort((a,b)=>a[0]-b[0]).map(([s,l,en,ru,w,name,i])=>{
-      const g=item.pool[i],high=l>item.level,linked=!!g&&!!Craft.maxAt(g,item.level)
+      const g=i<=-2?Well.targets(item.key)[-i-2]:item.pool[i],high=l>item.level,linked=!!g&&!!Craft.maxAt(g,item.level)
       if(high)locked++
       const disabled=high||!linked||selected(g)
       const action=high?'iLvl '+l:!linked?L('Reference','Справка'):selected(g)?L('In group','В целях'):L('+ Target','+ Цель')
@@ -178,7 +178,8 @@ $('modSource').onchange=$('modSide').onchange=$('modQuery').oninput=catalogRows
 $('modRows').onclick=e=>{
   const b=e.target.closest('button:not(:disabled)')
   if(!b)return
-  const g=item.pool[b.dataset.index]
+  const g=b.dataset.index<=-2?Well.targets(item.key)[-b.dataset.index-2]:item.pool[b.dataset.index]
+  if(g.abyss)return choose(g)
   const line=b.querySelector('span:nth-child(2)').firstChild.data
   const values=(line.match(/\(\d+(?:\.\d+)?—\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g)||[]).map(x=>Number(x.match(/\d+(?:\.\d+)?/)[0]))
   choose(g,values,-1,Number(b.dataset.tier))
@@ -196,6 +197,7 @@ function setTier(goal,n){
   }
 }
 function tierControl(goal){
+  if(goal.g.abyss)return '<small class="wellTag">Abyss · '+goal.g.faction+'</small>'
   const rows=Craft.ranked(goal.g)
   if(!rows.length||goal.g.fixed)return ''
   return '<select class="tier" aria-label="Tier"><option value="0">'+L('Any tier','Любой тир')+'</option>'+rows.map((t,i)=>'<option value="'+(i+1)+'" '+(t[0]>item.level?'disabled':'')+' '+(goal.tier===i+1?'selected':'')+'>'+tierLabel(t,i)+'</option>').join('')+'</select>'
@@ -243,6 +245,7 @@ function drawGoals(){
   recalc(true)
 }
 function step(s,i){
+  if(s.reveal||s.block||s.clear)return WellUI.step(s,i)
   let text=L('Minimum ','Минимум ')+html(Craft.fill(s.goal.g[language],Craft.minima(s.goal)))+'.'
   if(s.description)text=(s.replace?L('Replace ','Замените ')+html(s.replace)+'. ':'')+html(s.description)+' '+text
   if(s.early!=null)text=L('Immediate hit ','Цель сразу ')+pct(s.early)+L('. Group still open ','. Группа свободна ')+pct(s.open)+'.'
@@ -290,6 +293,7 @@ function recalc(reset=false){
   $('costMode').classList.toggle('active',mode==='cost')
   $('chanceMode').classList.toggle('active',mode==='chance')
   plan=null;url=null
+  let comparison
   try{
     if(!quote)throw Error(L('Refresh prices or select a different league.','Обновите курсы или выберите другую лигу.'))
     for(const goal of goals)if(goal.tier){
@@ -297,23 +301,26 @@ function recalc(reset=false){
       if(Craft.minima(goal).some((v,i)=>v<t[2+i*2]||v>t[3+i*2]))throw Error(L('Stay within the selected range or choose Any tier. ','Укажите значение в пределах тира или выберите «Любой тир». ')+tierLabel(t,goal.tier-1))
     }
     const base=replacementEx??0
-    plan=Bench.plan(item,goals,priceTable(),base,mode)
+    comparison=Well.compare(item,goals,priceTable(),base,mode,WellUI.settings())
+    plan=comparison.best
+    if(!plan)throw comparison.error||Error(WellUI.reason())
     const kept=item.explicit.filter(m=>m.keep&&!goals.some(x=>x.g===m.g))
     url=Craft.market(item,[...goals,...kept.map(m=>({g:m.g,min:m.value,more:m.values.slice(1)}))],quote.league)
     const {p,expected,full,attempts,guarantee,steps,done}=plan
-    const verdict=!steps.length?L('All targets are already present.','Все цели уже есть на предмете.'):p===1?L('Guaranteed in this model. Even the lowest roll meets your target.','Гарантировано в этой модели. Даже минимальное значение подходит.'):guarantee?L('A guaranteed path exists. Select Best odds.','Есть гарантированный путь. Выберите «Выше шанс».'):L('No guaranteed route among the methods checked.','Среди проверенных вариантов нет гарантированного.')
-    const metrics=[[L('Success','Шанс прохода'),pct(p)],[L('Full attempt','Весь проход'),amount(full)],[L('Avg. to success','До успеха · ср.'),amount(expected)]]
+    const verdict=plan.well&&!plan.well.block?L('Well estimate · three offers per reveal. Check the assumptions in Desecration.','Оценка колодца · три варианта за раскрытие. Условия в разделе «Десекрейт».'):!steps.length?L('All targets are already present.','Все цели уже есть на предмете.'):p===1?L('Guaranteed in this model. Even the lowest roll meets your target.','Гарантировано в этой модели. Даже минимальное значение подходит.'):guarantee?L('A guaranteed path exists. Select Best odds.','Есть гарантированный путь. Выберите «Выше шанс».'):L('No guaranteed route among the methods checked.','Среди проверенных вариантов нет гарантированного.')
+    const metrics=[[plan.well&&!plan.well.block?L('Est. success','Шанс · оценка'):L('Success','Шанс прохода'),pct(p)],[L('Full attempt','Весь проход'),amount(full)],[L('Avg. to success','До успеха · ср.'),amount(expected)]]
     $('plan').innerHTML='<div class="metrics">'+metrics.map(([label,v],i)=>'<div><span class="label">'+label+'</span><b class="'+(i&&v.length+currency.length>10?'long':'')+'">'+v+(i?' <em>'+currency+'</em>':'')+'</b></div>').join('')+'</div>'+
     budgetDetail(p,attempts,full,expected,base)+
     '<div class="verdict '+(p===1?'ok':'')+'">'+verdict+(p<1&&!base?'<small>'+L('Add a replacement price to include failed bases.','Задайте цену замены, чтобы учесть потерю базы.')+'</small>':'')+'</div>'+
     (done.length?'<small>'+L('Already met: ','Уже выполнено целей: ')+done.length+'</small>':'')+
-    steps.map(step).join('')+'<div id="slamCompare"></div>'+
+    steps.map(step).join('')+'<div id="wellCompare"></div><div id="slamCompare"></div>'+
     '<details><summary>'+L('Calculation · ','Расчёт · ')+num(attempts)+L(' attempts on average',' попыток в среднем')+'</summary>'+
     L('Restart with an equivalent item after a miss. Expected replacement spend is ','При промахе начинаем заново с равноценной вещи. Средняя стоимость замен ')+money((attempts-1)*base)+'. '+
     L('The initial base is owned. Costs are weighted by the chance of reaching each step. No resale.','Первая вещь уже есть. Расход взвешен по шансам дойти до каждого шага. Без перепродажи.')+'<br>'+
-    steps.map((s,i)=>L('Step ','Шаг ')+(i+1)+' · '+html(nameOf(s.name))+' · '+(s.description?html(s.description):s.total?L('eligible weight ','подходящий вес ')+num(s.good)+' / '+num(s.total):s.range?html(Craft.formatRange(s.goal.g[language],s.range)):L('branch on first roll','ветвление после первого броска'))+'.').join('<br>')+
+    steps.map((s,i)=>L('Step ','Шаг ')+(i+1)+' · '+html(nameOf(s.name))+' · '+(s.reveal?L('Well cycles · ','Циклы колодца · ')+s.reveal.n+' × '+pct(s.reveal.q):s.block?L('Fill opposite side','Занять противоположную сторону'):s.clear?L('Remove Desecrated modifier','Удалить свойство Бездны'):s.description?html(s.description):s.total?L('eligible weight ','подходящий вес ')+num(s.good)+' / '+num(s.total):s.range?html(Craft.formatRange(s.goal.g[language],s.range)):L('branch on first roll','ветвление после первого броска'))+'.').join('<br>')+
     '<br>PoE2DB · '+DB.date+' · '+L('90% reserve covers full attempts plus replacements. Rolls use the selected minimum or better.','Запас на 90% покрывает полные попытки и замены. Подходят выбранные минимумы и выше.')+'</details>'
   }catch(e){$('plan').innerHTML='<div class="verdict">'+html(e.message)+'</div>'}
+  WellUI.render(comparison)
   if(plan)compareSlams()
   if((plan?.steps.some(s=>s.total)||$('slamOrb'))&&item.pool.every(g=>g.tiers.every(t=>t[1]===1))){
     $('plan').insertAdjacentHTML('beforeend','<small class="caution">'+L('Estimate only. PoE2DB lists weight 1 for every base tier in this class. Actual roll odds may differ.','Оценка. У всех обычных тиров класса в PoE2DB вес 1. Реальные шансы могут отличаться.')+'</small>')

@@ -24,7 +24,21 @@ For one outstanding Rare target, the planner can also consider Chaos Orbs and pr
 
 **Perfect Essence finish.** For Magic input, the search considers an eligible priced single-outcome Essence to upgrade to Rare, followed by any remaining ordinary goals and a single replacement Essence or Alloy. For Rare input the upgrade is skipped. Removal candidates are filtered by Crystallisation Omens and Fractured status. Success requires keeping all requested modifiers and those marked Keep. Keep is a planning requirement, not an in-game lock. The search skips uncertain removal groups and does not chain multiple Perfect Essences.
 
-**Desecration → Slam.** With one ordinary target left, compare the same orb before and after occupying a free slot with a compatible Well choice. Magic items first get a priced upgrade candidate on each possible side. The displayed one-pass price includes the specified upgrade, bone, Omen and orb as applicable. A choice can block an unwanted family or fill the opposite side. Its appearance at the Well is unknown, so this comparison stays separate from the main route and expected cost. Reimport the item after revealing. Existing Desecration and items without two free Rare slots are excluded.
+## Well of Souls
+
+Choose **Desecration** to compare paths on the same starting item. The calculator covers 726 Abyss entries across the equipment tables. It targets one Desecrated modifier after preparing any earlier goals. Magic preparation tries compatible priced Essences. Normal preparation may require hitting a specified Transmutation family first. It considers selected openers, not every possible crafting sequence. A full base needs an open slot first. A protected Desecrated modifier prevents another bone. For an unprotected one, the route prices an initial Omen of Light and Orb of Annulment.
+
+**What is known.** The Well presents three choices. [PoE2DB](https://poe2db.tw/Desecrated_Modifiers) lists the Omen effects. [PoE2Craft](https://poe2craft.com/guides/abyss-well-of-souls) describes a reveal. Exact server selection weights and correlations have not been established here.
+
+**What is modeled.** An open Prefix or Suffix side is selected, equally likely if both are open. Sinistral or Dextral Necromancy forces the required side. The three options are sampled without repeating a family. Each draw first uses the assumed Abyss share (default 50%, editable) when both sources are available, then weights within that source. A Lich Omen reserves one draw for Amanamu, Kurgal or Ulaman on eligible weapons and jewellery. The model allows a Lich Omen and a directional Omen together. A low roll still consumes its family. Tier values use the same uniform roll assumptions as ordinary crafting. Ancient bones use a minimum modifier level of 40. Breach’s Altered Collarbone stays in Workbench.
+
+**Cycles.** Let s be the chance of a good offer among three on the right side, and d the chance of that side. The model uses q = d × s per cycle, or q = d × (1 − (1 − s)²) with Omen of Abyssal Echoes. Echoes gives an independent second set on the same side and is priced once per cycle. A new bone starts an independent cycle.
+
+- With a limit of N cycles, hit probability is P = 1 − (1 − q)ᴺ. The expected number of cycles before stopping is E = P / q.
+- If C is the bone plus active Omens and R is Omen of Light plus Orb of Annulment, average spend at the Well is E × C + (E − 1) × R. The upper bound is N × C + (N − 1) × R. No reset follows success or the final miss.
+- Setup is paid once per base. Its success probability multiplies P. The average to success includes restarts after exhausted batches and the entered replacement price. The ordinary route and Block → Slam are compared per starting base. The cycle limit applies to Well attempts only.
+- **Block → Slam** can occupy the last opposite slot using a directional Omen, then use an Exalted Orb. The separate What-if comparison for a specific Well choice gives conditional slam odds.
+- **Omen of Putrefaction** destroys existing affixes and corrupts the item. Unknown slot counts preclude a verified overall probability. Only hypothetical independent scenarios for one, two or three matching slots are shown, outside the recommendation and reset loop.
 
 ## Workbench
 
@@ -37,7 +51,7 @@ For one outstanding Rare target, the planner can also consider Chaos Orbs and pr
 | Orb of Annulment, Fracturing Orb | Per-modifier odds among eligible candidates. Whittling requires identifiable tiers. Tied lowest tiers are treated equally. |
 | Divine Orb | Probability of the maximum values in an unambiguously recognized tier. |
 | Perfect Essences and Alloys | Recognized replacement groups and eligible removals. Check the effect text for item restrictions. |
-| Abyss and Breach | Conditional weight in the exclusive pool for one slot. The Well offers three choices. The probability of entering the pool and correlations between choices are not known here. Abyssal Echoes models an independent second draw in the same pool. |
+| Abyss and Breach | Abyss rows estimate appearance among three choices. They can sum to 300% and higher with Echoes. Breach rows are conditional on an otherworldly roll. |
 | Conquerors of Wraeclast | Choose a modifier for a Forgemark. Its side is retained in the model. Reforge at the bench. Upgrading Forgemarks are limited to item level 35. Bloodmarks use the relevant Bloodvial pool. |
 | Corruption | Percentages for a Vaal Orb are conditional on a corruption implicit. Other branches include irreversible outcomes. |
 | Other materials | Item description, price when available and manual budget. An absent percentage does not mean zero. |

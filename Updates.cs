@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal static class Updates {
-    internal const string VersionTag="v0.3.0-alpha.5";
+    internal const string VersionTag="v0.3.1-alpha.6";
     const string Repo="Arsqq/Poe2-CraftHelper";
     const string ZipName="Poe2-CraftHelper-win-x64.zip";
     const int Cap=100*1024*1024;

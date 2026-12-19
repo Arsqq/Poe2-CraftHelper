@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.0-alpha.5/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.0-alpha.5"><img src="https://img.shields.io/badge/Release-0.3.0%20alpha%205-c98c43?style=for-the-badge" alt="Release notes"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.1-alpha.6/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.1-alpha.6"><img src="https://img.shields.io/badge/Release-0.3.1%20alpha%206-c98c43?style=for-the-badge" alt="Release notes"></a>
   <a href="https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose"><img src="https://img.shields.io/badge/GitHub-Report%20a%20bug-6654ab?style=for-the-badge&amp;logo=github" alt="Report a bug"></a>
 </p>
 
@@ -31,6 +31,14 @@ Pick **T1 phys** or **T2 life**, then refine the minimum inside the selected ran
 |:---:|:---:|:---:|
 | [![Attack Skills](docs/greatsword.png)](docs/greatsword.png) | [![Greatsword suffixes](docs/modifiers.png)](docs/modifiers.png) | [![Well of Souls comparison](docs/slam.png)](docs/slam.png) |
 
+## Desecration planner
+
+Search **Abyss** or pick a target in **All mods → Abyss**. Click **Desecration** above the plan and set the cycle limit (1–1,000). Compare the best supported ordinary route, blocking the opposite side before a slam, and Well of Souls routes with or without Echoes. **Lowest cost** ranks expected spend to success. **Best odds** ranks the probability of finishing on the current base.
+
+[![Compare five Well cycles for a Greatsword](docs/well.png)](docs/well.png)
+
+The three offers are modeled as weighted draws of distinct modifier families. The default 50% Abyss share is an editable assumption. The game’s exact offer generation is unverified. Review the [math and limitations](docs/guide.md#well-of-souls) before spending currency.
+
 ## Screenshots
 
 | Exalted Orb + Omen | Greater Chaos Orb | Bloodvial of Rithva |
@@ -43,11 +51,11 @@ Pick **T1 phys** or **T2 life**, then refine the minimum inside the selected ran
 
 ## Get started
 
-1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.0-alpha.5/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.0-alpha.5).
+1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.1-alpha.6/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.1-alpha.6).
 2. Select your league and budget currency. Use windowed or borderless mode in Path of Exile 2.
 3. Hover an item and press <kbd>Ctrl</kbd> + <kbd>Q</kbd>, or paste its English or Russian description with <kbd>Ctrl</kbd> + <kbd>V</kbd>.
 4. Search for `Life 80` and `Cold Resistance 30`. Enter the cost of replacing your starting item after a miss.
-5. Switch between **Lowest cost** and **Best odds**. Stop on a miss and import the new result to check the remaining slots.
+5. Switch between **Lowest cost** and **Best odds**. Follow the selected plan. Reimport a changed item before continuing if the result differs from the plan.
 
 **Updating** · In Alpha 5 and later, click **↑ Update** in the footer. The Windows app checks GitHub Releases (including alpha builds), asks before installing and verifies the ZIP with GitHub’s SHA-256 digest. The current plan closes on restart. Use a dedicated writable folder. A backup of replaced files stays in `.update-*/previous` alongside the app. Older versions require one manual ZIP upgrade.
 
@@ -87,7 +95,7 @@ A Magic Ruby Ring has one Suffix. With a Greater Orb of Augmentation, the eligib
 
 ## Safe to use?
 
-CraftHelper runs separately from Path of Exile 2. Here is what **0.3.0 Alpha 5** does under [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
+CraftHelper runs separately from Path of Exile 2. Here is what **0.3.1 Alpha 6** does under [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
 
 - **One key press, one copy.** With the game in focus, <kbd>Ctrl</kbd> + <kbd>Q</kbd> sends one <kbd>Ctrl</kbd> + <kbd>C</kbd>. This replaces your clipboard. If the contents change and the game stays in focus, CraftHelper reads the new text once. You can also paste manually. There is no background clipboard monitoring.
 - **No automatic gameplay.** CraftHelper never spends currency, clicks items, types chat commands or completes trades. It checks the foreground process name to enable the shortcut. It does not read or write game memory, inject code, inspect game traffic, open game files or logs, or capture the screen.

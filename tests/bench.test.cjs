@@ -1,7 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-for(const name of ['DB','GAME','SNAPSHOT','engine','workbench'])require('../web/'+name)
+for(const name of ['DB','GAME','SNAPSHOT','engine','workbench','well'])require('../web/'+name)
 function ring(rarity='Rare',level=82){
   return Craft.parse('Rarity: '+rarity+'\nRuby Ring\n--------\nItem Level: '+level+(rarity==='Normal'?'':'\n--------\n+22 to Strength')+(rarity==='Rare'?'\n+86 to maximum Life':''))
 }
@@ -48,7 +48,7 @@ test('Abyss, Breach, Vaal and Bloodmarks respect their own pools',()=>{
   assert.ok(Bench.estimate(rare,'Bloodvial of Eldra').warning)
   for(const n of ['Preserved Collarbone','Altered Collarbone','Vaal Orb','Bloodvial of Rithva','Eternal Gold']){
     const result=Bench.estimate(rare,n)
-    assert.ok(result.rows.length,n);near(sum(result.rows),1)
+    assert.ok(result.rows.length,n);near(sum(result.rows),n==='Preserved Collarbone'?3:1)
   }
   assert.ok(Bench.estimate(rare,'Preserved Collarbone','Omen of Sinistral Necromancy').rows.every(x=>x.side===1))
   assert.ok(Bench.estimate(rare,'Vaal Orb').note.includes('Conditional'))
