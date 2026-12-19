@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Reflection.AssemblyProduct("Poe2 CraftHelper")]
 [assembly: System.Reflection.AssemblyTitle("Poe2 CraftHelper")]
-[assembly: System.Reflection.AssemblyVersion("0.3.0.4")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0-alpha.4")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0-alpha.5")]
 
 class Overlay : Form {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
@@ -136,7 +136,7 @@ class Overlay : Form {
     async Task<object> Get(string path){
         using(var client=new WebClient()){
             client.Encoding=Encoding.UTF8;
-            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.3.0-alpha.4 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
+            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.3.0-alpha.5 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
             var task=client.DownloadStringTaskAsync(new Uri(economy+path));
             if(await Task.WhenAny(task,Task.Delay(12000))!=task){client.CancelAsync();throw new TimeoutException();}
             return json.DeserializeObject(await task);
