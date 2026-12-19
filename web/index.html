@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<link rel="icon" href="logo.png"><title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css">
+<link rel="icon" href="logo.png"><title>Poe2 CraftHelper</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="bench.css"><link rel="stylesheet" href="forge.css">
 <script defer src="DB.js"></script><script defer src="SNAPSHOT.js"></script><script defer src="engine.js"></script><script defer src="GAME.js"></script><script defer src="workbench.js"></script><script defer src="locale.js"></script><script defer src="money.js"></script><script defer src="app.js"></script><script defer src="library.js"></script>
 </head><body>
 <div class="shell">
@@ -24,9 +24,9 @@
 <div class="lines" id="mods"></div>
 </article>
 <div class="row"><h2>Желаемые свойства</h2><button class="link" id="clear">Очистить</button></div>
-<div class="finder"><span>⌕</span><input id="find" placeholder="Здоровье, огонь, speed…" autocomplete="off" aria-label="Поиск модов"><button id="browse" title="Все свойства">＋</button>
+<div class="finder"><span>⌕</span><input id="find" placeholder="Здоровье, огонь, speed…" autocomplete="off" aria-label="Поиск модов"><button id="browse" title="Все свойства">Все моды</button>
 <div id="menu" hidden></div></div>
-<div id="goals"></div>
+<div id="shortcuts"></div><div id="goals"></div>
 <div class="row replacement"><label for="cost">Цена замены базы <small>за такую же вещь при неудаче</small></label><div class="cash"><input id="cost" type="number" min="0" step="any" placeholder="0"><b id="costUnit"></b></div></div>
 </section>
 <section class="right">
@@ -38,7 +38,7 @@
 <div id="comparison"></div></article>
 </section>
 </main>
-<footer><span id="rates"></span><span class="spacer"></span><button id="sim">PoE2Craft ↗</button><button id="db">PoE2DB ↗</button><button id="ninja">poe.ninja ↗</button></footer>
+<footer><span id="rates"></span><span class="spacer"></span><button id="update" class="native">↑ Обновить</button><button id="sim">PoE2Craft ↗</button><button id="db">PoE2DB ↗</button><button id="ninja">poe.ninja ↗</button></footer>
 </div>
 <dialog id="paste"><form method="dialog"><div class="row"><h2>Импорт предмета</h2><button>×</button></div></form>
 <p>Наведите курсор на вещь в игре и нажмите <kbd>Ctrl C</kbd>. Вставьте текст на русском или английском.</p>
@@ -46,11 +46,16 @@
 <div class="row"><button id="example">Загрузить пример</button><button class="gold" id="apply">Разобрать предмет</button></div></dialog>
 <dialog id="guide"><form method="dialog"><div class="row"><h2>Как пользоваться</h2><button>×</button></div></form>
 <p>В Windows наведите курсор на вещь в окне PoE 2 и нажмите <kbd>Ctrl Q</kbd>. Одна команда Ctrl+C заменит содержимое буфера. Оверлей прочитает новое описание один раз. Esc сворачивает окно. Для ручного ввода нажмите «Вставить текст».</p>
-<p>Добавьте явные свойства и укажите минимальные значения. Цвет и буква рядом с целью показывают тип свойства. Редкая вещь вмещает три префикса и три суффикса. Собственные свойства базы в цели не входят.</p>
-<p>Сравниваем порядки добавления нужных свойств обычными сферами и однозначными эссенциями. «Дешевле» минимизирует средний расход, «Выше шанс» выбирает наиболее вероятный проход. При промахе остановитесь и пересчитайте результат на новой вещи. Шанс не учитывает спасение неудачных попыток.</p>
+<p>Выберите тир и уточните минимумы внутри диапазона. T1 — высший тир. Отметьте «Сохранить» у нужных свойств. Цвет и буква рядом с целью показывают тип свойства. Редкая вещь вмещает три префикса и три суффикса. Собственные свойства базы в цели не входят.</p>
+<p>Сравниваются сферы, сущности и предзнаменования. Для Бездны показан шанс сферы после выбора в колодце. Шанс появления самого варианта неизвестен. «Дешевле» минимизирует средний расход, «Выше шанс» выбирает наиболее вероятный проход. При промахе остановитесь и пересчитайте результат на новой вещи. Шанс не учитывает спасение неудачных попыток.</p>
 <p>Расчёты приблизительные. Используются веса PoE2DB и равномерные целые значения. Особые базы, катализаторы, метакрафт, знамения, замена модов и сложные составные свойства могут потребовать отдельного расчёта. Нажмите PoE2Craft для проверки в симуляторе.</p>
-<p>Trade откроет поиск в браузере. Оверлей не читает страницу. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю. Выберите div, chaos или ex над расчётом либо в Мастерской. Введите или вставьте цену лота в валюте продавца.</p>
+<p>Trade откроет поиск в браузере. Оверлей не читает страницу. Сверьте фильтры, остальные свойства и валюту перед покупкой. Сравнение использует средние расходы с уже имеющейся первой вещью. Цена замены по умолчанию равна нулю. Выберите div, chaos или ex над расчётом либо в Мастерской. Введите или вставьте цену лота в валюте продавца. Кнопка «Обновить» проверяет релизы на GitHub.</p>
 <small>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</small></dialog>
+<dialog id="catalog">
+<form method="dialog" class="row"><h2 id="catalogTitle"></h2><button aria-label="Close">×</button></form>
+<div class="row"><input id="modQuery" type="search" autocomplete="off" aria-label="Search"><select id="modSource" aria-label="Source"></select><select id="modSide" aria-label="Type"><option value=""></option><option value="1"></option><option value="2"></option></select></div>
+<small id="catalogCount"></small><div id="modRows"></div>
+</dialog>
 <dialog id="bench">
 <form method="dialog" class="row"><h2 id="benchTitle">Workbench</h2><span id="benchBase"></span><div id="benchCurrency" class="currencySwitch" role="group"></div><button aria-label="Close">×</button></form>
 <div class="benchGrid">

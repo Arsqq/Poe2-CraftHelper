@@ -109,3 +109,77 @@ test('Trade is a browser link without page extraction',()=>{
   assert.doesNotMatch(fs.readFileSync('Overlay.cs','utf8'),/read-offer|core\.Navigate\(url\)|Clipboard\.GetText\([\s\S]*Clipboard\.GetText\(/)
   assert.ok(!fs.existsSync('read-offer.js'))
 })
+const bladeText='Rarity: Magic\nGreatsword\n--------\nItem Level: 79\n--------\n25% increased Melee Strike Range with this weapon\n--------\n164% increased Physical Damage\nLeeches 7.06% of Physical Damage as Life'
+const blade=Craft.parse(bladeText)
+const bladeGoal=(family,min,more=[])=>({g:blade.pool.find(g=>g.family===family),min,more})
+const attack={g:blade.pool.find(g=>g.en.includes('Attack Skills')),min:3}
+test('Greatsword iLvl 79 preserves the full base, every tier and all special sources',()=>{
+  const {sources}=DB.pools[blade.key]
+  const suffix=v=>v.rows.filter(r=>r[0]===2)
+  assert.equal(blade.pool.filter(g=>g.tiers.length&&g.side===1).length,8)
+  assert.equal(blade.pool.filter(g=>g.tiers.length&&g.side===2).length,19)
+  assert.equal(suffix(sources.normal).length,91)
+  assert.equal(suffix(sources.normal).filter(x=>x[1]<=79).length,90)
+  assert.equal(Object.values(sources).flatMap(suffix).length,133)
+  for(const p of Object.values(DB.pools)){
+    assert.equal(p.sources.normal.rows.length,p.mods.reduce((s,g)=>s+g.tiers.length,0))
+    assert.ok(p.sources.normal.rows.every(r=>p.mods[r[6]]?.target))
+    for(const g of p.mods)for(const t of g.tiers){
+      assert.ok(t.length>=4&&t.length%2===0)
+      for(let i=2;i<t.length;i+=2)assert.ok(Number.isFinite(t[i])&&t[i]<=t[i+1])
+    }
+  }
+})
+test('unmarked base lines, annotated blocks and decimal values do not consume false slots',()=>{
+  assert.equal(blade.implicit.length,1)
+  assert.equal(blade.explicit.length,2)
+  near(blade.explicit[1].value,7.06)
+  const advanced=Craft.parse(bladeText.replace('25%','{ Implicit Modifier }\n25%').replace('164%', '{ Prefix Modifier }\n164%'))
+  assert.equal(advanced.implicit.length,1)
+  const ring=Craft.parse('Rarity: Magic\nRuby Ring\n--------\nItem Level: 80\n--------\n+24% to Fire Resistance\n--------\n+20 to Strength')
+  assert.equal(ring.implicit.length,1)
+  assert.equal(ring.explicit.length,1)
+  const hybrid=Craft.parse(bladeText.replace('164% increased Physical Damage','{ Prefix Modifier }\n16% increased Physical Damage\n+17 to Accuracy Rating'))
+  assert.deepEqual(hybrid.explicit[0].values,[16,17])
+})
+test('flat damage counts both independent bounds and their guaranteed essence range',()=>{
+  const flat=bladeGoal('PhysicalDamage',21,[36])
+  const p=Bench.plan(blade,[flat],SNAPSHOT.prices,0,'chance')
+  assert.equal(p.steps[0].name,'Greater Essence of Abrasion')
+  near(p.p,1)
+  near(Craft.chance([21,32,36,54],{...flat,min:27,more:[45]}),6/12*10/19)
+  assert.equal(Craft.market(blade,[flat],'Standard'),null)
+  near(Craft.chance([7,7.9],bladeGoal('LifeLeech',7.06)),85/91)
+  near(Craft.chance([27,41,46,69],{...flat,min:34,more:[58],tier:1}),0)
+  near(Craft.chance([34,51,58,86],{...flat,min:34,more:[58],tier:1}),1)
+  assert.deepEqual(Craft.ranked(flat.g)[0],[75,1,34,51,58,86])
+})
+test('Perfect Essence of Battle is separate from Melee Skills and requires Rare',()=>{
+  const r={...blade,explicit:blade.explicit.map(m=>({...m,keep:true}))}
+  const p=Bench.plan(r,[attack],SNAPSHOT.prices,2,'chance')
+  near(p.p,.5)
+  assert.equal(p.steps.length,2)
+  assert.match(p.steps[0].name,/Essence/)
+  assert.equal(p.steps[1].name,'Perfect Essence of Battle')
+  near(p.expected,(p.full+1)/.5)
+  r.explicit[1].keep=false
+  const keep=Bench.plan(r,[attack],SNAPSHOT.prices,2,'chance')
+  assert.equal(keep.steps[1].omen,'Omen of Dextral Crystallisation')
+  near(keep.p,1)
+  assert.equal(keep.steps[1].removal[0].text,blade.explicit[1].text)
+  assert.equal(Craft.distribution(blade,[]).rows.some(x=>x.g===attack.g),false)
+  assert.throws(()=>Bench.plan(r,[attack,bladeGoal('IncreaseSocketedGemLevel',3)],SNAPSHOT.prices,0,'chance'))
+  assert.throws(()=>Bench.plan(r,[{...attack,min:4}],SNAPSHOT.prices,0,'chance'))
+})
+test('Well selections consume a real affix slot and change the conditional Exalted pool',()=>{
+  const target=bladeGoal('PhysicalDamage',34,[58])
+  const choices=Bench.slams(blade,[target],SNAPSHOT.prices)
+  assert.ok(choices.length)
+  const c=choices[0]
+  assert.equal(c.bone,'Preserved Jawbone')
+  assert.ok(c.after.p>c.direct.p)
+  assert.ok(c.after.total<c.direct.total)
+  near(c.total-c.cost,SNAPSHOT.prices[c.bone]+SNAPSHOT.prices[c.omen])
+  assert.equal(Bench.slams({...blade,explicit:blade.explicit.map(m=>({...m,desecrated:true}))},[target],SNAPSHOT.prices).length,0)
+  assert.equal(Bench.slams(blade,[attack],SNAPSHOT.prices).length,0)
+})

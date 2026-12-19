@@ -18,8 +18,10 @@ Copy-Item web dist -Recurse -Force
 if(Test-Path README.md){Copy-Item README.md dist}
 if(Test-Path preview.png){Copy-Item preview.png dist}
 Copy-Item docs dist -Recurse -Force
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /win32icon:app.ico /out:dist\Poe2CraftHelper.exe /r:System.Web.Extensions.dll /r:dist\Microsoft.Web.WebView2.Core.dll /r:dist\Microsoft.Web.WebView2.WinForms.dll Overlay.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /win32icon:app.ico /out:dist\Poe2CraftHelper.exe /r:System.Web.Extensions.dll /r:dist\Microsoft.Web.WebView2.Core.dll /r:dist\Microsoft.Web.WebView2.WinForms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll Overlay.cs Updates.cs
 if($LASTEXITCODE){throw 'Compilation failed'}
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /win32icon:app.ico /out:dist\Updater.exe Updater.cs
+if($LASTEXITCODE){throw 'Update helper compilation failed'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $target=Join-Path $PSScriptRoot 'Poe2-CraftHelper-win-x64.zip'
 if(Test-Path $target){Move-Item -LiteralPath $target -Destination '.deps/previous-build.zip' -Force}

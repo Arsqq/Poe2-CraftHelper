@@ -78,7 +78,7 @@ globalThis.Bench=(()=>{
     let removed=explicit.filter(x=>!x.fractured&&(!side||x.g.side===side))
     if(omen==='Omen of Light')removed=removed.filter(x=>x.desecrated)
     if(omen==='Omen of Whittling'){
-      const levels=removed.map(x=>x.g.tiers.filter(([lv,w,a,b])=>lv<=level&&x.value>=a&&x.value<=b))
+      const levels=removed.map(x=>x.g.tiers.filter(t=>t[0]<=level&&Craft.contains(x,t)))
       if(levels.some(list=>list.length!==1))return unknown()
       const min=Math.min(...levels.map(list=>list[0][0]))
       removed=removed.filter((x,i)=>levels[i][0][0]===min)
@@ -137,10 +137,10 @@ globalThis.Bench=(()=>{
       const m=explicit[replace]
       if(group.effect.includes('Upgrading')){
         if(level>35||!m.g.target)return wrong()
-        const i=m.g.tiers.findIndex(([lv,w,a,b])=>lv<=level&&m.value>=a&&m.value<=b)
+        const i=m.g.tiers.findIndex(t=>t[0]<=level&&Craft.contains(m,t))
         const tier=i>=0&&m.g.tiers[i+1]
         if(!tier)return unavailable()
-        return {rows:[{label:m.g[L('en','ru')].replace('#',tier[2]+'–'+tier[3]),p:1}],note:L('Upgrade one tier at the Reforging Bench.','Поднимите тир на одну ступень на верстаке.')}
+        return {rows:[{label:Craft.formatRange(m.g[L('en','ru')],tier.slice(2)),p:1}],note:L('Upgrade one tier at the Reforging Bench.','Поднимите тир на одну ступень на верстаке.')}
       }
       const min=group.effect.includes('Perfect')?50:group.effect.includes('Greater')?35:0
       return single(standard(used.filter(g=>g!==m.g),3,min,m.g.side))
@@ -148,7 +148,7 @@ globalThis.Bench=(()=>{
     if(name.includes('Essence')||name.endsWith('Alloy')){
       if(group.effect.startsWith('Upgrades')){
         if(rarity!==1)return wrong()
-        const rows=item.pool.flatMap(g=>g.ess.filter(t=>t[0]===name&&!used.some(u=>u.family===g.family)&&t[1]<=level).map(t=>({label:g[L('en','ru')].replace('#',t[2]+'–'+t[3]),p:1})))
+        const rows=item.pool.flatMap(g=>g.ess.filter(t=>t[0]===name&&!used.some(u=>Craft.conflicts(u,g))&&t[1]<=level).map(t=>({label:Craft.formatRange(g[L('en','ru')],Craft.essenceRange(t)),p:1,side:g.side})))
         if(rows.length)return {rows,note:L('Guaranteed modifier range','Гарантированный диапазон свойства')}
         return unknown()
       }
@@ -171,16 +171,86 @@ globalThis.Bench=(()=>{
     if(name==='Orb of Chance'&&omen==='Omen of the Ancients')return rarity===0?{rows:[{label:L('Unique · same Item Class','Уникальный предмет того же класса'),p:1}]}:wrong()
     if(name==='Orb of Alchemy')return rarity===2?wrong():{rows:multiple(item,used,4-used.length,side),note:L('Chance of seeing each new modifier by the fourth slot. Existing Magic modifiers are retained in this model.','Шанс появления каждого нового свойства к четвёртому слоту. Модель сохраняет уже имеющиеся свойства.')}
     if(name==='Divine Orb'&&!omen){
-      const rows=explicit.flatMap(({g,value,fractured})=>{
+      const rows=explicit.flatMap(m=>{
+        const {g,fractured}=m
         if(fractured||!g.target)return []
-        const t=g.tiers.find(([lv,w,a,b])=>lv<=level&&value>=a&&value<=b)
+        const matches=g.tiers.filter(t=>t[0]<=level&&Craft.contains(m,t))
+        const t=matches.length===1&&matches[0]
         if(!t)return []
-        return [{label:g[L('en','ru')].replace('#',t[2]+'–'+t[3]),side:g.side,p:1/(1+t[3]-t[2])}]
+        return [{label:Craft.formatRange(g[L('en','ru')],t.slice(2)),side:g.side,p:t.slice(2).reduce((p,v,i)=>i%2?p/(1+Math.round((v-t[i+1])*(g.scale||1))):p,1)}]
       })
       return rows.length?{rows,note:L('Chance of a maximum roll within the current tier, per modifier.','Шанс получить максимум в текущем тире для каждого свойства.')}:unknown()
     }
     if(name.startsWith('Omen of '))return note('Activate in inventory. Select a compatible currency to calculate the roll.','Активируйте в инвентаре. Для расчёта выберите совместимую валюту.')
     return unknown()
+  }
+  // A Perfect/Corrupted Essence or Alloy can finish a Rare item. Score
+  // the loss of each removable affix independently of the new roll.
+  function finishes(item,goals,prices,base,mode,accept){
+    const met=goal=>item.explicit.some(m=>Craft.meets(m,goal))
+    if(!item.rarity||!goals.every(x=>item.pool.includes(x.g)&&Craft.validGoal(x))||base<0)return
+    if(goals.some((x,i)=>goals.slice(0,i).some(y=>Craft.conflicts(x.g,y.g))))return
+    const done=goals.filter(met),left=goals.filter(x=>!met(x))
+    for(const goal of left){
+      if(!goal.g.perfect)continue
+      const earlier=left.filter(x=>x!==goal)
+      const starts=[]
+      if(item.rarity===2)starts.push({state:item,steps:[],full:0})
+      else {
+        // A Magic item first needs a legal upgrade. A cheap essence can add
+        // a disposable affix or satisfy a second requested target.
+        for(const g of item.pool){
+          if(Craft.conflicts(goal.g,g)||item.explicit.some(m=>Craft.conflicts(m.g,g)))continue
+          const wanted=earlier.find(x=>Craft.conflicts(x.g,g))
+          if(wanted&&wanted.g!==g)continue
+          for(const t of g.ess){
+            const name=t[0],price=prices[name],range=Craft.essenceRange(t)
+            if(t[1]>item.level||!(price>0))continue
+            const p=wanted?Craft.chance(range,wanted):1
+            if(!p)continue
+            const values=range.filter((_,i)=>!(i%2)).map((v,i)=>Math.max(v,wanted?Craft.minima(wanted)[i]||0:0))
+            const text=Craft.formatRange(g[L('en','ru')],range)
+            const state={...item,rarity:2,explicit:[...item.explicit,{g,values,value:values[0],text,keep:!!wanted}]}
+            const step={name,price,p,goal:wanted||{g,min:values[0]},range,lo:range[0],hi:range[1],upgrade:true}
+            starts.push({state,steps:[step],full:price})
+          }
+        }
+      }
+      for(const start of starts){
+        const {state}=start
+        let prefix
+        try{
+          prefix=earlier.length?Craft.plan(state,earlier,prices,base+start.full,mode):{p:1,expected:0,full:0,steps:[]}
+        }catch{continue}
+        const before=[...state.explicit,...earlier.filter(x=>!state.explicit.some(m=>Craft.meets(m,x))).map(x=>({g:x.g,keep:true,text:Craft.fill(x.g[L('en','ru')],Craft.minima(x))}))]
+        const protectedMod=m=>m.keep||goals.some(x=>x!==goal&&x.g===m.g)
+        const p0=(start.steps[0]?.p??1)*prefix.p
+        const firstSpend=start.full+(start.steps[0]?.p??1)*(prefix.expected*prefix.p-(1-prefix.p)*(base+start.full))
+        for(const t of goal.g.perfect){
+          const name=t[0],range=Craft.essenceRange(t)
+          if(t[1]>item.level||!GAME.items[name]||!(prices[name]>0))continue
+          const roll=Craft.chance(range,goal)
+          if(!roll)continue
+          for(const omen of ['',...omens(name)]){
+            if(omen&&!(prices[omen]>0))continue
+            const side=sideOf(omen)
+            const eligible=before.filter(m=>!m.fractured&&(!side||side===m.g.side))
+            if(!eligible.length)continue
+            // Do not assume a blocked family will force a specific removal.
+            if(eligible.some(m=>before.some(x=>x!==m&&Craft.conflicts(x.g,goal.g))||
+              before.filter(x=>x!==m&&x.g.side===goal.g.side).length>=3))continue
+            const safe=eligible.filter(m=>!protectedMod(m)).length
+            if(!safe)continue
+            const survival=safe/eligible.length,price=prices[name]+(omen?prices[omen]:0)
+            const p=p0*survival*roll
+            const expected=(firstSpend+p0*price+(1-p)*base)/p
+            const removal=eligible.map(m=>({text:m.text,p:1/eligible.length,keep:protectedMod(m)}))
+            const step={name,price,p:survival*roll,goal,range,lo:range[0],hi:range[1],omen,removal,survival,roll}
+            accept({p,expected,attempts:1/p,full:start.full+prefix.full+price,guarantee:p===1,done,steps:[...start.steps,...prefix.steps,step]})
+          }
+        }
+      }
+    }
   }
   // A direct replacement can finish one outstanding target even on a full item.
   // Never count a roll that destroys another requested modifier as a success.
@@ -188,9 +258,9 @@ globalThis.Bench=(()=>{
     let best,error
     try{best=Craft.plan(item,goals,prices,base,mode)}catch(e){error=e}
     const {explicit,level}=item
-    const met=x=>explicit.some(m=>m.g===x.g&&m.value>=x.min)
+    const met=x=>explicit.some(m=>Craft.meets(m,x))
     const done=goals.filter(met),left=goals.filter(x=>!met(x))
-    if(item.rarity===2&&left.length===1&&base>=0&&goals.every(x=>Number.isInteger(x.min)&&x.min>0)){
+    if(item.rarity===2&&left.length===1&&base>=0&&goals.every(Craft.validGoal)){
       const goal=left[0],{g,min}=goal
       const consider=(name,omen,replace,p,description)=>{
         const price=prices[name]+(omen?prices[omen]:0)
@@ -214,11 +284,11 @@ globalThis.Bench=(()=>{
           let p=0
           for(const removal of res.removals){
             const removed=relevant.find(x=>x.text===removal.label)
-            if(!removed||done.some(x=>x.g===removed.g))continue
+            if(!removed||removed.keep||done.some(x=>x.g===removed.g))continue
             const used=explicit.filter(x=>x!==removed).map(x=>x.g)
             const {rows,total}=Craft.distribution(item,used,3,floor)
             const hit=rows.find(x=>x.g===g)
-            if(hit)p+=removal.p*hit.eligible.reduce((n,[,w,a,b])=>n+w*Craft.hit(a,b,min),0)/total
+            if(hit)p+=removal.p*hit.eligible.reduce((n,t)=>n+t[1]*Craft.chance(t.slice(2),goal),0)/total
           }
           consider(name,omen,null,p,L('Random removal and weighted replacement. Other target modifiers must survive.','Случайное удаление и новый бросок. Остальные цели должны сохраниться.'))
         }
@@ -226,22 +296,80 @@ globalThis.Bench=(()=>{
       for(const [name,v] of Object.entries(GAME.items)){
         if(!prices[name]||!v.effect.includes('Forgemark'))continue
         explicit.forEach((m,index)=>{
-          if(m.g.side!==g.side||done.some(x=>x.g===m.g))return
+          if(m.keep||m.g.side!==g.side||done.some(x=>x.g===m.g))return
           const result=estimate(item,name,'',index)
           const match=result.rows.find(x=>x.g===g)
           let p=0
-          if(match)p=match.eligible.reduce((n,[,w,a,b])=>n+w*Craft.hit(a,b,min),0)*match.p/match.weight
+          if(match)p=match.eligible.reduce((n,t)=>n+t[1]*Craft.chance(t.slice(2),goal),0)*match.p/match.weight
           else if(result.rows.length&&v.effect.includes('Upgrading')&&m.g===g){
-            const i=g.tiers.findIndex(([lv,w,a,b])=>lv<=level&&m.value>=a&&m.value<=b)
+            const i=g.tiers.findIndex(t=>t[0]<=level&&Craft.contains(m,t))
             const next=g.tiers[i+1]
-            if(i>=0&&next)p=Craft.hit(next[2],next[3],min)
+            if(i>=0&&next)p=Craft.chance(next.slice(2),goal)
           }
           consider(name,'',m.text,p,L('Reforge at the Reforging Bench. The result is Fractured.','Перекуйте на верстаке. Полученное свойство будет расколото.'))
         })
       }
     }
+    finishes(item,goals,prices,base,mode,candidate=>{
+      const guaranteed=best?.guarantee||candidate.guarantee
+      if(!best||(mode==='chance'?candidate.p>best.p||candidate.p===best.p&&candidate.expected<best.expected:
+        candidate.expected<best.expected||candidate.expected===best.expected&&candidate.p>best.p))best=candidate
+      best.guarantee=guaranteed
+    })
+    if(!best&&left.some(x=>x.g.perfect&&Craft.validGoal(x)&&Craft.minima(x).every((v,i)=>v<=Craft.limits(x.g,item.level)[i]))){
+      const names=left.flatMap(x=>x.g.perfect||[]).map(t=>t[0])
+      if(names.some(n=>!prices[n]))throw Error(L('Check the Workbench price for ','Проверьте цену в Мастерской для ')+names.join(', '))
+      throw Error(L('No supported finish. A Perfect Essence needs a Rare item and a removable modifier. Check Keep, occupied groups and available slots.','Нет подходящего завершения. Нужен редкий предмет со свойством для удаления. Проверьте «Сохранить», занятые группы и слоты.'))
+    }
     if(!best)throw error
     return best
   }
-  return {omens,estimate,plan}
+  // Compare the same slam before and after the user picks a Well outcome.
+  // Never multiply the conditional roll by an invented Well probability.
+  function slams(item,goals,prices,orb='Exalted Orb'){
+    const left=goals.filter(x=>!item.explicit.some(m=>Craft.meets(m,x)))
+    if(left.length!==1||!item.rarity||item.explicit.length>4||item.explicit.some(m=>m.desecrated))return []
+    const goal=left[0],{g}=goal
+    if(!g.tiers.length||!Craft.validGoal(goal)||!GAME.items[orb])return []
+    const used=item.explicit.map(m=>m.g)
+    if(used.some(m=>Craft.conflicts(m,g)))return []
+    const floor=Number(GAME.items[orb].effect.match(/Minimum Modifier Level: (\d+)/)?.[1]||0)
+    const type=['Amulets','Rings','Belts'].includes(item.key)?'Collarbone':/^(Boots|Gloves|Helmets|Body_Armours|Tower_Shields|Crest_Shields|Targes|Bucklers|Foci)/.test(item.key)?'Rib':'Jawbone'
+    const bone=(item.level<=64&&prices['Gnawed '+type]&&prices['Gnawed '+type]<prices['Preserved '+type]?'Gnawed ':'Preserved ')+type
+    const starts=[]
+    if(item.rarity===2)starts.push({mods:used,upgrade:''})
+    else{
+      for(const side of [1,2]){
+        const upgrades=item.pool.filter(m=>m.side===side&&![...used,g].some(x=>Craft.conflicts(m,x)))
+          .flatMap(m=>m.ess.filter(t=>t[1]<=item.level&&prices[t[0]]>0).map(t=>({mods:[...used,m],upgrade:t[0]})))
+        upgrades.sort((a,b)=>prices[a.upgrade]-prices[b.upgrade])
+        if(upgrades.length)starts.push(upgrades[0])
+      }
+    }
+    function slam(mods){
+      const {rows,total}=Craft.distribution(item,mods,3,floor)
+      const row=rows.find(r=>r.g===g)
+      if(!row)return null
+      const good=row.eligible.reduce((n,t)=>n+t[1]*Craft.chance(t.slice(2),goal),0)
+      return good?{p:good/total,good,total}:null
+    }
+    const result=[]
+    for(const {mods,upgrade} of starts){
+      const direct=slam(mods)
+      if(!direct)continue
+      const options=[...item.pool.filter(x=>x.tiers.some(t=>t[0]<=item.level&&t[1]>0)),
+        ...(GAME.pools[item.key].desecrated||[]).filter(x=>x[2]<=item.level).map(x=>({en:x[0],ru:x[1]||x[0],side:x[3],family:x[4]}))]
+      for(const block of options){
+        if(![1,2].includes(block.side)||[...mods,g].some(m=>Craft.conflicts(m,block)))continue
+        if(mods.filter(m=>m.side===block.side).length>=3)continue
+        const after=slam([...mods,block])
+        if(!after)continue
+        const omen=mods.filter(m=>m.side!==block.side).length===3?'':'Omen of '+(block.side===1?'Sinistral':'Dextral')+' Necromancy'
+        const cost=prices[orb]+(upgrade?prices[upgrade]:0)
+        result.push({direct,after,upgrade,orb,bone,omen,block,cost,total:cost+prices[bone]+(omen?prices[omen]:0)})
+      }
+    }
+    return result.sort((a,b)=>b.after.p-a.after.p||a.total-b.total)
+  }
+  return {omens,estimate,plan,slams}
 })()

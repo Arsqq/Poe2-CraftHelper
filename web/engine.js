@@ -31,17 +31,43 @@ globalThis.Craft=(()=>{
     const explicit=[], implicit=[]
     let side=0,meta=''
     const template=s=>lower(s).replace(/[+\-]?(?:\d+[.,]?\d*)/g,'#').replace(/\+#/g,'#')
-    for(let text of parts.slice(parts.findIndex(s=>levelLine.test(s))+1).join('\n').split('\n')){
+    const groups=parts.slice(parts.findIndex(s=>levelLine.test(s))+1)
+    const lines=groups.join('\n---\n').split('\n')
+    const native=names.flatMap(n=>DB.pools[key].intrinsic?.[n]||[]).map(template)
+    const nonAffix=/implicit|enchant|rune|soul core|socketed|augment modifier|собственн|неявн|встроенн|руна|руны|зачарован|ядро душ|вставленн/i
+    let intrinsicBlock=false,implicitCount=0
+    const strip=s=>s.trim().replace(/\s*\((?:fractured|desecrated|расколот[а-яё]*|очерн[а-яё]*|\d+(?:[.,]\d+)?[-–—]\d+(?:[.,]\d+)?)\)/gi,'')
+    for(let line=0;line<lines.length;line++){
+      let text=lines[line]
       text=text.trim()
       if(!text || /^(note|примечание|цена|требуется|sockets|гнезда|гнёзда):/i.test(text))continue
+      if(text==='---'){meta='';side=0;intrinsicBlock=false;implicitCount=0;continue}
+      const count=text.match(/^(?:implicits?|implicit modifiers|собственные свойства|неявные свойства):\s*(\d+)\s*$/i)
+      if(count){implicitCount=Number(count[1]);continue}
       if(/^\{/.test(text)){
+        intrinsicBlock=nonAffix.test(text)&&!/prefix|suffix|суффикс|префикс/i.test(text)
         meta=text
         side=/prefix|префикс/i.test(text)?1:/suffix|суффикс/i.test(text)?2:0
         continue
       }
-      if(/\((implicit|rune|enchant|implicit modifier|собственн[^)]*|неявн[^)]*|руна|зачарован[^)]*)\)/i.test(text)){implicit.push(text);continue}
-      const pretty=text.replace(/\s*\((?:fractured|desecrated|расколот[а-яё]*|очерн[а-яё]*|\d+(?:[.,]\d+)?[-–—]\d+(?:[.,]\d+)?)\)/gi,'')
-      let matches=pool.filter(g=>(!side||g.side===side)&&[g.en,g.ru].some(n=>template(n)===template(pretty)))
+      const marked=[...text.matchAll(/\(([^)]+)\)/g)].some(m=>nonAffix.test(m[1]))
+      if(intrinsicBlock||marked||implicitCount>0){implicit.push(text);if(implicitCount)implicitCount--;continue}
+      let pretty=strip(text)
+      const match=s=>pool.filter(g=>(!side||g.side===side)&&[g.en,g.ru].some(n=>template(n)===template(s)))
+      let matches=match(pretty)
+      const idx=native.indexOf(template(pretty))
+      if(!side&&idx>=0&&(!matches.length||rarity===0||(!explicit.length&&lines.indexOf('---',line)>line))){
+        implicit.push(text);native.splice(idx,1);continue
+      }
+      // A modifier block in an advanced copy may have several stat lines.
+      for(let n=3;n>=2;n--){
+        const chunk=lines.slice(line,line+n)
+        if(chunk.length!==n||chunk.some(t=>!t.trim()||/^\s*\{/.test(t)))continue
+        const joined=chunk.map(strip).join(' | '),hybrid=match(joined)
+        if(!hybrid.length)continue
+        if(!side&&chunk.every(t=>match(strip(t)).length))fail(L('Ambiguous hybrid modifier. Copy with Ctrl+Alt+C.','Неоднозначное составное свойство. Скопируйте через Ctrl+Alt+C.'))
+        pretty=joined;matches=hybrid;line+=n-1;break
+      }
       const flags=meta+' '+text
       const desecrated=/desecrated|очерн/i.test(flags)
       if(!matches.length&&globalThis.GAME){
@@ -53,8 +79,9 @@ globalThis.Craft=(()=>{
       }
       if(matches.length!==1)fail(L('Unrecognized modifier “'+text+'”. Try Ctrl+Alt+C in the game.','Не могу определить свойство «'+text+'». Для неоднозначных модов попробуйте Ctrl+Alt+C в игре.'))
       const g=matches[0]
-      if(explicit.some(m=>m.g.family===g.family))fail(L('Repeated modifier group. Copy the advanced item description.','Повтор группы свойств. Нужен подробный текст предмета.'))
-      explicit.push({g,text:pretty,desecrated,fractured:/fractured|расколот|bloodforged/i.test(flags),value:Number(pretty.match(/\d+/)?.[0])})
+      if(explicit.some(m=>conflicts(m.g,g)))fail(L('Repeated modifier group. Copy the advanced item description.','Повтор группы свойств. Нужен подробный текст предмета.'))
+      const values=(pretty.match(/\d+(?:[.,]\d+)?/g)||['1']).map(x=>Number(x.replace(',','.')))
+      explicit.push({g,text:pretty,desecrated,fractured:/fractured|расколот|bloodforged/i.test(flags),values,value:values[0]})
       side=0;meta=''
     }
     const cap=[0,1,3][rarity]
@@ -62,7 +89,42 @@ globalThis.Craft=(()=>{
     return {key,base:names[0],title:names[1],level,rarity,explicit,implicit,pool}
   }
   const hit=(lo,hi,min)=>Math.max(0,hi-Math.max(lo,min)+1)/(hi-lo+1)
-  const maxAt=(g,lvl)=>Math.max(0,...g.tiers.filter(t=>t[0]<=lvl&&t[1]>0).map(t=>t[3]))
+  const conflicts=(a,b)=>(a.families||[a.family]).some(f=>(b.families||[b.family]).includes(f))
+  const essenceRange=t=>[t[2],t[3],...t.slice(5)]
+  const bounds=(g,level)=>[
+    ...g.tiers.filter(t=>t[0]<=level&&t[1]>0).map(t=>t.slice(2)),
+    ...[...g.ess,...g.perfect||[]].filter(t=>t[1]<=level).map(essenceRange)
+  ]
+  function limits(g,level,maximum=true){
+    const rows=bounds(g,level)
+    if(!rows.length)return []
+    return Array.from({length:rows[0].length/2},(_,i)=>(maximum?Math.max:Math.min)(...rows.map(r=>r[2*i+Number(maximum)])))
+  }
+  // Number tiers from the strongest known tier, including locked tiers.
+  const ranked=g=>g.tiers.filter(t=>t[1]>0).sort((a,b)=>b[0]-a[0]||b[3]-a[3])
+  const maxAt=(g,lvl)=>limits(g,lvl)[0]||0
+  const minima=goal=>[goal.min,...goal.more||[]]
+  const validGoal=goal=>minima(goal).every(v=>Number.isFinite(v)&&v>0&&(goal.g.scale||Number.isInteger(v)))
+  const meets=(m,goal)=>m.g===goal.g&&minima(goal).every((v,i)=>(m.values||[m.value])[i]>=v)
+  const contains=(m,t)=>!!t&&(m.values||[m.value]).every((v,i)=>v>=t[2+2*i]&&v<=t[3+2*i])
+  function chance(range,goal){
+    if(goal.tier){
+      const rankedTiers=ranked(goal.g)
+      const idx=rankedTiers.findIndex(t=>range.every((v,i)=>t[i+2]===v))
+      // Overlapping ranges can meet the numeric minimum at a weaker tier.
+      if(idx>=goal.tier)return 0
+      if(idx<0&&!rankedTiers.slice(0,goal.tier).some(t=>range.every((v,i)=>v>=t[i+2])))return 0
+    }
+    const scale=goal.g.scale||1
+    return minima(goal).reduce((p,v,i)=>p*hit(Math.round(range[2*i]*scale),Math.round(range[2*i+1]*scale),Math.ceil(v*scale-1e-8)),1)
+  }
+  function fill(template,values){
+    let i=0
+    return template.replace(/#/g,()=>values[i++]??'#')
+  }
+  function formatRange(template,range){
+    return fill(template,range.filter((_,i)=>i%2===0).map((lo,i)=>lo===range[2*i+1]?lo:lo+'–'+range[2*i+1]))
+  }
   // A minimum level never eliminates an entire modifier type.
   function tiers(g,level,floor=0){
     if(floor>level)return []
@@ -74,7 +136,7 @@ globalThis.Craft=(()=>{
     const open=[1,2].filter(s=>(!side||s===side)&&used.filter(m=>m.side===s).length<limit)
     const rows=[]
     for(const g of item.pool){
-      if(!open.includes(g.side)||used.some(m=>m.family===g.family))continue
+      if(!open.includes(g.side)||used.some(m=>conflicts(m,g)))continue
       const eligible=tiers(g,item.level,floor)
       if(!eligible.length)continue
       const weight=eligible.reduce((n,t)=>n+t[1],0)
@@ -88,17 +150,17 @@ globalThis.Craft=(()=>{
     const done=[],todo=[]
     if(!goals.length)fail(L('Choose at least one modifier.','Выберите хотя бы одно свойство.'))
     if(!Number.isFinite(baseCost)||baseCost<0)fail(L('Replacement cost must be non-negative.','Цена базы не может быть отрицательной.'))
-    if(new Set(goals.map(x=>x.g.family)).size!==goals.length)fail(L('Two targets use the same modifier group.','Две цели занимают одну группу свойств.'))
+    if(goals.some((x,i)=>goals.slice(0,i).some(y=>conflicts(x.g,y.g))))fail(L('Two targets use the same modifier group.','Две цели занимают одну группу свойств.'))
     for(const goal of goals){
       const {g,min}=goal
-      if(!pool.includes(g)||!g.target||!Number.isInteger(min)||min<1)fail(L('Enter a positive integer.','Минимум должен быть целым числом от 1.'))
-      const old=explicit.find(x=>x.g.family===g.family)
+      if(!pool.includes(g)||!g.target||!validGoal(goal))fail(L('Enter positive thresholds. Use integers for whole-number stats.','Введите положительные пороги. Для целых свойств нужны целые значения.'))
+      const old=explicit.find(x=>conflicts(x.g,g))
       if(old){
-        if(old.g!==g||old.value<min)fail(L('That modifier group is occupied. Inspect replacement options in the workbench.','Группа уже занята более слабым или другим модом. Добавлением свойств это не исправить.'))
+        if(!meets(old,goal))fail(L('That modifier group is occupied. Inspect replacement options in the workbench.','Группа уже занята более слабым или другим модом. Добавлением свойств это не исправить.'))
         done.push(goal)
       }else{
-        const max=maxAt(g,level)
-        if(min>max)fail(L('Maximum for “'+g.en+'” at item level '+level+' is '+max+'.','Для «'+g.ru+'» на уровне '+level+' максимум '+max+'. Проверьте базу и порог.'))
+        const max=limits(g,level)
+        if(minima(goal).some((n,i)=>!(n<=max[i])))fail(L('Maximum for “'+g.en+'” at item level '+level+' is '+max+'.','Для «'+g.ru+'» на уровне '+level+' максимум '+max+'. Проверьте базу и порог.'))
         todo.push(goal)
       }
     }
@@ -106,12 +168,12 @@ globalThis.Craft=(()=>{
     let best=null, guarantee=false,missing=false
     const cache=new Map()
     const reached=new Map()
-    function roll(used,sideLimit,g,min,floor=0,side=0){
+    function roll(used,sideLimit,g,goal,floor=0,side=0){
       const id=[sideLimit,...used.map(x=>x.family).sort(),floor,side].join('|')
       if(!cache.has(id))cache.set(id,distribution(item,used,sideLimit,floor,side))
       const {total,rows}=cache.get(id)
       const found=rows.find(r=>r.g===g)
-      const good=found?found.eligible.reduce((n,[,w,lo,hi])=>n+w*hit(lo,hi,min),0):0
+      const good=found?found.eligible.reduce((n,t)=>n+t[1]*chance(t.slice(2),goal),0):0
       const family=rows.filter(r=>r.g.family===g.family).reduce((n,r)=>n+r.weight,0)
       return {p:total?good/total:0,good,total,family,floor,side}
     }
@@ -146,10 +208,10 @@ globalThis.Craft=(()=>{
           for(const [tier,name] of options.entries()){
             const floor=(limit===1?[0,44,70]:[0,35,50])[tier]
             if(level<floor)continue
-            add(name,r,goal,roll(used,limit,g,min,floor),globalThis.GAME?.items[name]?.ru)
+            add(name,r,goal,roll(used,limit,g,goal,floor),globalThis.GAME?.items[name]?.ru)
             if(advanced&&omenType){
               const omen='Omen of '+(g.side===1?'Sinistral':'Dextral')+' '+omenType
-              if(prices[omen]>0)add(name,r,goal,{...roll(used,limit,g,min,floor,g.side),omen},globalThis.GAME?.items[name]?.ru)
+              if(prices[omen]>0)add(name,r,goal,{...roll(used,limit,g,goal,floor,g.side),omen},globalThis.GAME?.items[name]?.ru)
             }
           }
         }
@@ -160,17 +222,18 @@ globalThis.Craft=(()=>{
         }
         if(rarity===2)orb('Exalted Orb',2,3,'Exaltation')
         if(rarity===1||rarity===0&&left.length===1){
-          for(const [name,lvl,lo,hi,ru] of g.ess){
-            const chance=hit(lo,hi,min)
-            if(level<lvl||!chance)continue
-            if(rarity===1)add(name,2,goal,{p:chance,lo,hi},ru)
+          for(const t0 of g.ess){
+            const [name,lvl,lo,hi,ru]=t0,range=essenceRange(t0)
+            const odds=chance(range,goal)
+            if(level<lvl||!odds)continue
+            if(rarity===1)add(name,2,goal,{p:odds,lo,hi,range},ru)
             else {
               // A white base may already hit the target or leave its family open.
-              const r=roll([],1,g,min),open=1-r.family/r.total
+              const r=roll([],1,g,goal),open=1-r.family/r.total
               if(!open)continue
               const t='Orb of Transmutation',first=prices[t]||NaN,second=prices[name]||NaN
               visit(2,[g],[],[{name:t,ru:'Сфера превращения',price:first,p:open+r.p,early:r.p,open,goal},
-                {name,ru,price:second,p:chance,lo,hi,goal,onlyOpen:true}],r.p+open*chance,first+open*second,first+second)
+                {name,ru,price:second,p:odds,lo,hi,range,goal,onlyOpen:true}],r.p+open*odds,first+open*second,first+second)
             }
           }
         }
@@ -181,7 +244,7 @@ globalThis.Craft=(()=>{
     return {...best,guarantee,attempts:1/best.p}
   }
   function market(item,goals,league){
-    if(!goals.length||goals.some(x=>!x.g.trade)||new Set(goals.map(x=>x.g.trade)).size!==goals.length)return null
+    if(!goals.length||goals.some(x=>!x.g.trade||x.more?.length)||new Set(goals.map(x=>x.g.trade)).size!==goals.length)return null
     const filters=[],stats=[]
     for(const {g,min} of goals){
       const filter=id=>({id,value:{min},disabled:false})
@@ -193,5 +256,5 @@ globalThis.Craft=(()=>{
       filters:{type_filters:{filters:{rarity:{option:'nonunique'}}},misc_filters:{filters:{corrupted:{option:'false'}}}}}
     return 'https://www.pathofexile.com/trade2/search/poe2/'+encodeURIComponent(league)+'?q='+encodeURIComponent(JSON.stringify({query,sort:{price:'asc'}}))
   }
-  return {parse,plan,maxAt,market,typeName,rarities,lower,distribution,tiers,hit}
+  return {parse,plan,ranked,maxAt,market,typeName,rarities,lower,distribution,tiers,hit,conflicts,essenceRange,limits,minima,meets,validGoal,contains,chance,fill,formatRange}
 })()

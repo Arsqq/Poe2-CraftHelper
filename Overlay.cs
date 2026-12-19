@@ -14,8 +14,8 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: System.Reflection.AssemblyProduct("Poe2 CraftHelper")]
 [assembly: System.Reflection.AssemblyTitle("Poe2 CraftHelper")]
-[assembly: System.Reflection.AssemblyVersion("0.2.1.3")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.1-alpha.3")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.4")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0-alpha.4")]
 
 class Overlay : Form {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
@@ -41,7 +41,7 @@ class Overlay : Form {
     readonly HashSet<string> fetching=new HashSet<string>();
     readonly ForegroundHook hook;
     IntPtr listener;
-    bool bound,busy,russian;
+    bool bound,busy,russian,updating;
     string T(string en,string ru){return russian?ru:en;}
     readonly bool smoke;
     readonly bool onlineTest;
@@ -136,7 +136,7 @@ class Overlay : Form {
     async Task<object> Get(string path){
         using(var client=new WebClient()){
             client.Encoding=Encoding.UTF8;
-            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.2.1-alpha.3 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
+            client.Headers[HttpRequestHeader.UserAgent]="Poe2CraftHelper/0.3.0-alpha.4 (+https://github.com/Arsqq/Poe2-CraftHelper/issues)";
             var task=client.DownloadStringTaskAsync(new Uri(economy+path));
             if(await Task.WhenAny(task,Task.Delay(12000))!=task){client.CancelAsync();throw new TimeoutException();}
             return json.DeserializeObject(await task);
@@ -186,6 +186,13 @@ class Overlay : Form {
                         Environment.Exit(ok=="true"?0:6);
                     }
                     break;
+                case "update":
+                    if(updating)break;
+                    updating=true;
+                    try{await Updates.Check(this,russian,false);}
+                    catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,T("Update failed. ","Не удалось обновить приложение. ")+ex.Message,Text);}
+                    finally{updating=false;if(!IsDisposed)Post(new {updateDone=true});}
+                    break;
                 case "min":WindowState=FormWindowState.Minimized;break;
                 case "exit":Close();break;
                 case "drag":ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);break;
@@ -202,6 +209,10 @@ class Overlay : Form {
         SetProcessDPIAware();
         Application.EnableVisualStyles();
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+        if(args.Length==1&&args[0]=="--check-updates"){
+            try{Updates.Check(null,false,true).GetAwaiter().GetResult();}catch{Environment.Exit(8);}
+            return;
+        }
         Application.Run(new Overlay(args.Length>0&&args[0]=="--smoke",args.Length>0&&args[0]=="--check-prices"));
     }
 }

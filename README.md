@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.1-alpha.3/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
-  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.1-alpha.3"><img src="https://img.shields.io/badge/Release-0.2.1%20alpha%203-c98c43?style=for-the-badge" alt="Release notes"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.0-alpha.4/Poe2-CraftHelper-win-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-4183e6?style=for-the-badge" alt="Download for Windows x64"></a>
+  <a href="https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.0-alpha.4"><img src="https://img.shields.io/badge/Release-0.3.0%20alpha%204-c98c43?style=for-the-badge" alt="Release notes"></a>
   <a href="https://github.com/Arsqq/Poe2-CraftHelper/issues/new/choose"><img src="https://img.shields.io/badge/GitHub-Report%20a%20bug-6654ab?style=for-the-badge&amp;logo=github" alt="Report a bug"></a>
 </p>
 
@@ -22,6 +22,14 @@
 <p align="center">
   <img src="preview.png" width="810" alt="Ruby Ring crafting plan with Greater Orb of Augmentation and Greater Essence of Thawing">
 </p>
+
+## Plan by tier
+
+Pick **T1 phys** or **T2 life**, then refine the minimum inside the selected range. **All mods** shows the source, item level and tiers for each base. **Keep** marks the affixes a successful craft must preserve.
+
+| Perfect Essence of Battle | All mods · source filters | Desecration → Slam |
+|:---:|:---:|:---:|
+| [![Attack Skills](docs/greatsword.png)](docs/greatsword.png) | [![Greatsword suffixes](docs/modifiers.png)](docs/modifiers.png) | [![Well of Souls comparison](docs/slam.png)](docs/slam.png) |
 
 ## Screenshots
 
@@ -35,11 +43,13 @@
 
 ## Get started
 
-1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.2.1-alpha.3/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.2.1-alpha.3).
+1. **[Download the Windows ZIP](https://github.com/Arsqq/Poe2-CraftHelper/releases/download/v0.3.0-alpha.4/Poe2-CraftHelper-win-x64.zip)**, extract the entire folder and run `Poe2CraftHelper.exe`. No installer. The executable is unsigned. [Release notes and SHA-256](https://github.com/Arsqq/Poe2-CraftHelper/releases/tag/v0.3.0-alpha.4).
 2. Select your league and budget currency. Use windowed or borderless mode in Path of Exile 2.
 3. Hover an item and press <kbd>Ctrl</kbd> + <kbd>Q</kbd>, or paste its English or Russian description with <kbd>Ctrl</kbd> + <kbd>V</kbd>.
 4. Search for `Life 80` and `Cold Resistance 30`. Enter the cost of replacing your starting item after a miss.
 5. Switch between **Lowest cost** and **Best odds**. Stop on a miss and import the new result to check the remaining slots.
+
+**Updating** · In Alpha 4 and later, click **↑ Update** in the footer. The Windows app checks GitHub Releases (including alpha builds), asks before installing and verifies the ZIP with GitHub’s SHA-256 digest. The current plan closes on restart. Use a dedicated writable folder. A backup of replaced files stays in `.update-*/previous` alongside the app. Older versions require one manual ZIP upgrade.
 
 Use <kbd>Esc</kbd> to minimize. Drag the middle of the title bar to move the overlay. Click **EN** to switch to Russian. Requires .NET Framework 4.8 and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
@@ -50,7 +60,9 @@ Use <kbd>Esc</kbd> to minimize. Drag the middle of the title bar to move the ove
 - Check open Prefix and Suffix slots, item level restrictions and conflicting modifier groups.
 - Compare ordered routes using basic, Greater and Perfect orbs, directional Omens and supported Essences.
 - When a Rare item needs one more target, compare Chaos Orb replacements and priced Forgemarks, including the risk of losing a required modifier.
-- Inspect each roll and the average cost of starting over. A 100% step can still follow a risky first step.
+- Inspect each roll, the average cost of starting over and a conservative reserve for a 90% success chance. A 100% step can still follow a risky first step.
+- Compare an Exalted Orb with a slam after a Well of Souls choice for a single remaining ordinary target. The second percentage is conditional on the specified modifier being available and chosen. Equal-weight tables are flagged as estimates.
+- On a Magic or Rare item, plan one supported Perfect Essence or Alloy finish. Check the removal risk for each protected modifier.
 
 **Budget currency**
 
@@ -75,11 +87,12 @@ A Magic Ruby Ring has one Suffix. With a Greater Orb of Augmentation, the eligib
 
 ## Safe to use?
 
-CraftHelper runs separately from Path of Exile 2. Here is what **0.2.1 Alpha 3** does under [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
+CraftHelper runs separately from Path of Exile 2. Here is what **0.3.0 Alpha 4** does under [GGG’s third-party policy](https://www.pathofexile.com/developer/docs).
 
 - **One key press, one copy.** With the game in focus, <kbd>Ctrl</kbd> + <kbd>Q</kbd> sends one <kbd>Ctrl</kbd> + <kbd>C</kbd>. This replaces your clipboard. If the contents change and the game stays in focus, CraftHelper reads the new text once. You can also paste manually. There is no background clipboard monitoring.
 - **No automatic gameplay.** CraftHelper never spends currency, clicks items, types chat commands or completes trades. It checks the foreground process name to enable the shortcut. It does not read or write game memory, inject code, inspect game traffic, open game files or logs, or capture the screen.
 - **Local calculations.** Parsing and probability calculations run on your PC. The app requests leagues and prices from poe.ninja, without sending your item text. It stores your language and budget currency locally.
+- **Updates are opt-in.** Clicking Update checks the public GitHub release list. Installing a build downloads its Windows archive. No item information is sent to GitHub.
 - **Trade opens in your browser.** Only clicking **Compare on Trade** sends the league, base and search filters to the official website. CraftHelper does not read the results, handle login cookies or call internal Trade APIs. You supply the price. Other external links also open on request.
 
 > [!WARNING]
